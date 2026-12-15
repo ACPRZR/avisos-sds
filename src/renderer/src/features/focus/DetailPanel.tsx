@@ -8,6 +8,7 @@ import { formatNumber } from '@renderer/lib/format'
 import { toast } from '@renderer/store/toast-store'
 import { DETAIL_COLUMNS, formatDelay } from './detail-columns'
 import styles from './Focus.module.css'
+import pv from './Participant.module.css'
 
 /**
  * Nivel 2 del Foco (T043h): el detalle de un indicador en un panel de vidrio, ordenado por atraso,
@@ -17,7 +18,10 @@ import styles from './Focus.module.css'
 
 const ROW_HEIGHT = 44
 const OVERSCAN = 6
-const VIEW_ROWS = 14
+/** Filas visibles como máximo en el panel (se dibujan unas pocas más arriba y abajo). */
+const VIEW_ROWS = 24
+/** Etiquetas de "También en" a la vista; el resto va en "+N". */
+const MAX_ALSO = 2
 
 type Props = {
   code: string
@@ -26,6 +30,8 @@ type Props = {
   onClose: () => void
   /** Abre "Enviar aviso" con estos participantes incluidos en el mensaje. */
   onAddToNotice: (ids: string[]) => void
+  /** Abre la vista por participante (FR-120, atajo desde el detalle). */
+  onOpenParticipant?: (participantId: string) => void
 }
 
 export function DetailPanel({
@@ -33,11 +39,16 @@ export function DetailPanel({
   petal,
   rows,
   onClose,
-  onAddToNotice
+  onAddToNotice,
+  onOpenParticipant
 }: Props): React.JSX.Element {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [scrollTop, setScrollTop] = useState(0)
-  const columns = DETAIL_COLUMNS[petal.id]
+  // Solo las columnas que traen datos: p. ej. "Cuenta" no existe si el reporte vino de la base.
+  const columns = useMemo(
+    () => DETAIL_COLUMNS[petal.id].filter((c) => rows.some((r) => r.extra[c.key])),
+    [petal.id, rows]
+  )
   const label = INDICATOR_LABELS[petal.id].label
 
   const ids = useMemo(
@@ -61,7 +72,7 @@ export function DetailPanel({
   }
 
   const gridStyle = {
-    '--cols': `var(--space-5) 7.5rem repeat(${columns.length}, minmax(5rem, 1fr)) 9rem`
+    '--cols': `var(--space-5) 8.5rem ${columns.map((c) => c.width).join(' ')} 16rem`
   } as CSSProperties
 
   return (
@@ -93,64 +104,100 @@ export function DetailPanel({
         </div>
       </header>
 
-      <div className={styles.table} style={gridStyle} role="table" aria-rowcount={rows.length + 1}>
+      {/* Un solo contenedor con scroll en ambos ejes: encabezado (fijo arriba) y filas se mueven juntos. */}
+      <div
+        className={styles.table}
+        style={gridStyle}
+        role="table"
+        aria-rowcount={rows.length + 1}
+        onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+      >
         <div className={styles.thead} role="row">
           <span role="columnheader" aria-label="Seleccionar" />
           <span role="columnheader">ID</span>
           {columns.map((c) => (
-            <span key={c.key} role="columnheader">
+            <span
+              key={c.key}
+              role="columnheader"
+              title={c.label}
+              className={c.numeric ? styles.num : undefined}
+            >
               {c.label}
             </span>
           ))}
           <span role="columnheader">También en</span>
         </div>
         <div
-          className={styles.tbody}
-          style={{ height: `calc(${VIEW_ROWS} * ${ROW_HEIGHT}px)` }}
-          onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
           role="rowgroup"
+          style={{
+            paddingTop: start * ROW_HEIGHT,
+            paddingBottom: (rows.length - end) * ROW_HEIGHT
+          }}
         >
-          <div style={{ height: rows.length * ROW_HEIGHT, position: 'relative' }}>
-            {rows.slice(start, end).map((row, j) => {
-              const i = start + j
-              const id = row.participantId
-              return (
-                <div
-                  key={`${id ?? 'fcp'}-${i}`}
-                  className={styles.tr}
-                  role="row"
-                  aria-rowindex={i + 2}
-                  style={{ transform: `translateY(${i * ROW_HEIGHT}px)`, height: ROW_HEIGHT }}
+          {rows.slice(start, end).map((row, j) => {
+            const i = start + j
+            const id = row.participantId
+            const extraAlso = row.alsoIn.length - MAX_ALSO
+            return (
+              <div
+                key={`${id ?? 'fcp'}-${i}`}
+                className={styles.tr}
+                role="row"
+                aria-rowindex={i + 2}
+                style={{ height: ROW_HEIGHT }}
+              >
+                <span role="cell">
+                  {id && (
+                    <input
+                      type="checkbox"
+                      aria-label={`Seleccionar ${id}`}
+                      checked={selected.has(id)}
+                      onChange={() => toggle(id)}
+                    />
+                  )}
+                </span>
+                <span role="cell" className={styles.mono}>
+                  {id && onOpenParticipant ? (
+                    <button
+                      type="button"
+                      className={pv.idLink}
+                      title={`Ver la vista de ${id}`}
+                      onClick={() => onOpenParticipant(id)}
+                    >
+                      {id}
+                    </button>
+                  ) : (
+                    (id ?? 'Project Gift')
+                  )}
+                </span>
+                {columns.map((c) => {
+                  const value = row.extra[c.key] ?? '—'
+                  return (
+                    <span
+                      key={c.key}
+                      role="cell"
+                      title={value}
+                      className={c.numeric ? styles.num : undefined}
+                    >
+                      {value}
+                    </span>
+                  )
+                })}
+                <span
+                  role="cell"
+                  className={styles.also}
+                  title={row.alsoIn.map((o) => INDICATOR_LABELS[o].label).join(', ')}
                 >
-                  <span role="cell">
-                    {id && (
-                      <input
-                        type="checkbox"
-                        aria-label={`Seleccionar ${id}`}
-                        checked={selected.has(id)}
-                        onChange={() => toggle(id)}
-                      />
-                    )}
-                  </span>
-                  <span role="cell" className={styles.mono}>
-                    {id ?? 'Project Gift'}
-                  </span>
-                  {columns.map((c) => (
-                    <span key={c.key} role="cell" className={c.numeric ? styles.num : undefined}>
-                      {row.extra[c.key] ?? '—'}
+                  {row.alsoIn.slice(0, MAX_ALSO).map((other) => (
+                    <span key={other} className={styles.alsoChip}>
+                      {INDICATOR_LABELS[other].short}
                     </span>
                   ))}
-                  <span role="cell" className={styles.also}>
-                    {row.alsoIn.map((other) => (
-                      <span key={other} className={styles.alsoChip}>
-                        {INDICATOR_LABELS[other].short}
-                      </span>
-                    ))}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
+                  {extraAlso > 0 && <span className={styles.alsoChip}>+{extraAlso}</span>}
+                </span>
+              </div>
+            )
+          })}
         </div>
       </div>
     </section>

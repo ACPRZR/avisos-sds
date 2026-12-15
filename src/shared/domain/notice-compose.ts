@@ -40,20 +40,25 @@ export function formatReportDate(value: string): string {
   }).format(date)
 }
 
-/** Líneas "• ID (indicadores)" de los participantes elegidos en el detalle, en el orden elegido. */
+/**
+ * Líneas "• ID (indicadores)" de los participantes elegidos, en el orden elegido. Incluye también los
+ * casos aún en zona, marcados "por vencer" (desde la vista por participante se puede avisar por ellos).
+ */
 export function participantLines(snapshot: Snapshot, fcpCode: string, ids: string[]): string {
-  const byId = new Map<string, Set<IndicatorId>>()
+  // Por participante e indicador: ¿algún caso atrasado? (si no, el caso está "por vencer").
+  const byId = new Map<string, Map<IndicatorId, boolean>>()
   for (const p of snapshot.pendings) {
-    if (!p.outOfZone || p.fcpCode !== fcpCode || !p.participantId) continue
-    const set = byId.get(p.participantId) ?? new Set<IndicatorId>()
-    set.add(p.indicatorId)
-    byId.set(p.participantId, set)
+    if (p.fcpCode !== fcpCode || !p.participantId) continue
+    const map = byId.get(p.participantId) ?? new Map<IndicatorId, boolean>()
+    map.set(p.indicatorId, (map.get(p.indicatorId) ?? false) || p.outOfZone)
+    byId.set(p.participantId, map)
   }
   return [...new Set(ids)]
     .filter((id) => byId.has(id))
     .map((id) => {
-      const labels = INDICATOR_IDS.filter((i) => byId.get(id)?.has(i)).map(
-        (i) => INDICATOR_LABELS[i].label
+      const map = byId.get(id)!
+      const labels = INDICATOR_IDS.filter((i) => map.has(i)).map(
+        (i) => INDICATOR_LABELS[i].label + (map.get(i) ? '' : ' por vencer')
       )
       return `• ${id} (${labels.join(', ')})`
     })

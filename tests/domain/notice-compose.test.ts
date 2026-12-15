@@ -175,6 +175,12 @@ describe('foto y utilidades', () => {
     )
   })
 
+  it('participantLines incluye a quien solo tiene casos por vencer, marcados así', () => {
+    expect(participantLines(snapshot, 'PE0001', ['PE0001009'])).toBe(
+      '• PE0001009 (Cartas de presentación por vencer)'
+    )
+  })
+
   it('formatReportDate en español', () => {
     expect(formatReportDate('2026-12-14')).toBe('14 de diciembre de 2026')
   })

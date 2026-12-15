@@ -85,7 +85,10 @@ export function CommandPalette(): React.JSX.Element {
   const choose = (r: Result | undefined): void => {
     if (!r) return
     close()
-    navigate(`/foco/${r.code}`, { state: { from: window.location.hash.slice(1) || '/' } })
+    const from = window.location.hash.slice(1) || '/'
+    navigate(`/foco/${r.code}`, {
+      state: r.kind === 'participant' ? { from, participant: r.hit.participantId } : { from }
+    })
   }
 
   const onKeyDown = (e: KeyboardEvent): void => {

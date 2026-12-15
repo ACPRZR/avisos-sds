@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.6 (la base de datos `avisos_sds` como segunda fuente del reporte — US11) |
+| Versión | 0.7 (vista por participante dentro del Foco: búsqueda por los últimos dígitos y giro a verde — US10, escenarios 10–15) |
 | Fecha | 2026-12-14 |
 | Estado | Borrador: hay preguntas abiertas marcadas con `[POR CONFIRMAR]` |
 | Reemplaza a | App HTML offline v1 (archivo único con SheetJS) |
@@ -130,6 +130,15 @@ Cada historia se puede probar sola, sin depender de las siguientes.
 8. **Cuando** uso ← → o deslizo, **entonces** paso a la FCP anterior o siguiente de la pila sin cerrar el Foco.
 9. **Dado** que activé "Reducir efectos", **entonces** las transiciones son fundidos cortos.
 
+**Vista por participante (v0.7)**
+
+10. **Cuando** toco "Vista por participante", **entonces** el botón se abre en un campo que ya muestra el prefijo de la FCP (p. ej. `PE0001 0`) y solo escribo los últimos dígitos del ID.
+11. **Mientras** escribo, **entonces** veo los participantes de esa FCP cuyo ID termina así; si queda uno solo, se elige sin más clics. (Datos del 14-dic: con 4 dígitos nunca hay dos iguales en una FCP; con 3 se repiten en 12 FCP; con 2, casi siempre.)
+12. **Cuando** elijo un participante, **entonces** el círculo central gira 180° como una moneda: atrás aparecen su ID y un anillo de **completitud** ("4 de 6 al día"), sin urgencia, y el rojo de la vista pasa a verde.
+13. **Entonces** cada indicador muestra lo que le falta a ese participante (cuántos casos y el peor atraso, o "por vencer") o "Al día" con un verde tenue; el atraso se dice con texto, no con rojo.
+14. **Cuando** presiono Esc o "Ver la FCP", **entonces** el círculo gira de vuelta y regresa la vista de la FCP; ← → (otra FCP) también la cierra.
+15. **Atajos:** el ID de una fila del detalle y un resultado de participante en Ctrl+K abren directamente esta vista; "Enviar aviso" desde ella incluye a ese participante en el mensaje.
+
 ### US3 — Enviar un aviso por WhatsApp (P1)
 *Como usuario, quiero preparar y enviar un aviso a un FCP en un clic, con el mensaje ya armado, para ahorrar tiempo y no equivocarme.*
 
@@ -232,6 +241,10 @@ Se retira porque la app no es un BI. La pantalla de Casos urgentes (US2) cumple 
 - **FR-117** Se cierra con Esc, clic fuera o "volver", y se regresa a la misma posición de la pila. ← → cambia de FCP sin cerrar el Foco.
 - **FR-118** El movimiento sigue el sistema analizado en Airtable (`plan.md` §9.12): todo nace de un punto, primero la estructura (líneas guía) y luego el contenido, construcción por tiempos con retraso escalonado, arranque rápido y frenado suave.
 - **FR-119** El Foco es el **lugar central de información** de una FCP: todo lo necesario para actuar sobre ella está ahí o a un clic.
+- **FR-120** Vista por participante dentro del Foco: búsqueda por los últimos dígitos del ID (el prefijo de la FCP ya está puesto), con coincidencias en vivo y selección automática si queda una sola.
+- **FR-121** Al elegir un participante, el centro gira 180° y la vista cambia del tono de urgencia (rojo) al de completitud (verde). El centro muestra el ID y el anillo "N de M al día"; no muestra urgencia.
+- **FR-122** Cada indicador muestra el estado del participante: **atrasado** (fuera de zona: casos y peor atraso), **por vencer** (pendiente aún en zona) o **al día**. Si el participante tiene "Act. patrocinados" no se muestra "Act. no patrocinados", y al revés.
+- **FR-123** Un participante que no aparece en el reporte no tiene pendientes en ninguna hoja: la app lo dice ("no aparece en el reporte de esta FCP") en vez de mostrar una vista vacía.
 
 ### Avisos
 - **FR-030** El aviso se arma con una plantilla y variables (sección 8). El mensaje es editable antes de enviar.

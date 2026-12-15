@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { newId } from '@shared/domain/ids'
-import { AreaSchema, DisplayNameSchema } from '@shared/domain/schemas'
+import { DisplayNameSchema } from '@shared/domain/schemas'
+import { FcpCodesInputSchema } from './inputs'
 import type { Profile } from '@shared/domain/types'
 import { IPC } from '@shared/ipc-contract'
 import type { AppContext } from '../context'
@@ -15,7 +16,7 @@ export function registerProfile(ctx: AppContext, register: Register): void {
 
   register(
     IPC.profile.save,
-    z.tuple([z.object({ displayName: DisplayNameSchema, areaFcpCodes: AreaSchema })]),
+    z.tuple([z.object({ displayName: DisplayNameSchema, areaFcpCodes: FcpCodesInputSchema })]),
     async ([profile]) => {
       const { username, machine } = ctx.deps.identity
       await ctx.eventLog.append({

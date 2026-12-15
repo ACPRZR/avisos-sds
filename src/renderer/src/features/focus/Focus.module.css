@@ -328,6 +328,9 @@
   bottom: var(--space-5);
   left: 50%;
   transform: translateX(-50%);
+  /* Sin esto, a 1280 px el pie se encoge a la mitad de la ventana y los botones se parten. */
+  width: max-content;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -407,25 +410,31 @@
   gap: var(--space-2);
 }
 
+/* Un solo contenedor con scroll (ambos ejes): encabezado y filas comparten columnas y desplazamiento. */
 .table {
-  display: flex;
-  flex-direction: column;
+  flex: 1;
   min-height: 0;
-  overflow-x: auto;
+  overflow: auto;
   font-size: var(--fs-data);
 }
 
+/* Columnas de ancho FIJO (detail-columns.ts): todas las filas miden lo mismo y quedan alineadas. */
 .thead,
 .tr {
   display: grid;
   grid-template-columns: var(--cols);
   align-items: center;
-  gap: var(--space-2);
-  min-width: max-content;
+  gap: var(--space-3);
+  width: max-content;
+  min-width: 100%;
 }
 
 .thead {
-  padding-bottom: var(--space-2);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-2) 0;
+  background: var(--bg-1);
   border-bottom: var(--border-w) solid var(--line-strong);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
@@ -434,20 +443,14 @@
   color: var(--text-3);
 }
 
-.tbody {
-  overflow-y: auto;
-  max-height: 100%;
-}
-
 .tr {
-  position: absolute;
-  left: 0;
-  right: 0;
   border-bottom: var(--border-w) solid var(--line);
   color: var(--text-1);
 }
 
+.thead > span,
 .tr > span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -455,6 +458,11 @@
 
 .mono {
   font-family: var(--font-mono);
+}
+
+/* El teléfono no se parte en dos líneas (se vio a 1280 px el 15-dic). */
+.phone {
+  white-space: nowrap;
 }
 
 .num {
@@ -465,9 +473,11 @@
 .also {
   display: flex;
   gap: var(--space-1);
+  overflow: hidden;
 }
 
 .alsoChip {
+  flex-shrink: 0;
   padding: 0 var(--space-2);
   border-radius: var(--r-full);
   border: var(--border-w) solid var(--urgent-min);

@@ -41,6 +41,7 @@ Las fuentes de verdad son las specs de `specs/001-indicadores/`.
 | `npm run fixture -- <ruta.xlsx>` | Genera el Excel SINTÉTICO de pruebas (14 fuera de zona con corte 2026-12-14) |
 | `$env:INDICADORES_REAL_XLSX='<ruta>'; npm test` | Corre además la prueba SC-005 con el Excel real (solo totales; el archivo nunca entra al repo) |
 | `npm run db:csv -- <reporte.xlsx> <carpeta>` | Exporta el Excel real a CSV para cargarlo en la base (la carpeta debe estar FUERA del repo; sin nombres) |
+| `powershell -ExecutionPolicy Bypass -File db\cargar_excel_del_dia.ps1 -Excel <reporte.xlsx> [-Fecha aaaa-mm-dd]` | Carga el Excel del día en `avisos_sds` en un paso (CSV temporales que se borran solos; contraseña desde `pgpass.conf`) |
 | `$env:INDICADORES_DB='1'; npm test` | Corre además la prueba SC-009 contra la base real `avisos_sds` (necesita la contraseña en `pgpass.conf`) |
 
 ## Notas técnicas
@@ -58,6 +59,7 @@ Las fuentes de verdad son las specs de `specs/001-indicadores/`.
 - PostgreSQL 18 en la PC del admin. El esquema es **el del usuario** (`org` + `indicators`): se construye tal cual, sin cambios no pedidos.
 - Scripts en `db/`, en este orden: `crear_base.sql` (una vez) → `reglas_indicadores.sql` → `cargar_corte.sql` (cada corte; idempotente por fecha). Ejemplo:
   `psql -U postgres -h localhost -W -d avisos_sds -v dir="C:/ruta/csv" -v fecha=2026-12-14 -v archivo="Reporte.xlsx" -f db\reglas_indicadores.sql -f db\cargar_corte.sql`
+- **Carga diaria en un paso:** `db\cargar_excel_del_dia.ps1 -Excel <reporte.xlsx>` hace lo mismo que `db:csv` + los dos `.sql` (fecha por defecto: hoy).
 - La app lee la base solo desde la PC del admin (Cargar reporte → Base de datos) con `pg`; **la contraseña nunca va en la app**: `%APPDATA%\postgresql\pgpass.conf`.
 - Control de una carga: el corte del 14-dic debe dar **14.563** fuera de zona (igual que el Excel).
 

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { normalizePhone } from '@shared/domain/phone'
-import { FcpCodeSchema } from '@shared/domain/schemas'
+import { FcpCodeInputSchema } from './inputs'
 import { AppError } from '@shared/errors'
 import { IPC } from '@shared/ipc-contract'
 import type { AppContext } from '../context'
@@ -13,7 +13,7 @@ import type { Register } from './index'
 export function registerContacts(ctx: AppContext, register: Register): void {
   register(
     IPC.contacts.update,
-    z.tuple([FcpCodeSchema, z.string().trim().max(80), z.string().max(30)]),
+    z.tuple([FcpCodeInputSchema, z.string().trim().max(80), z.string().max(30)]),
     async ([fcpCode, contactName, rawPhone]) => {
       const state = ctx.state
       if (!state) throw new AppError('not_configured', 'Primero configura la carpeta de datos.')

@@ -10,3 +10,4 @@ dist
 *.xlsx
 *.xls
 *.jsonl
+*.csv

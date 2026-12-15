@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { INDICATOR_IDS, INDICATOR_LABELS } from '@shared/domain/indicator-ids'
 import type { FocusData, FocusPetal } from '@shared/domain/focus'
+import type { ParticipantView } from '@shared/domain/participant'
 import type { IndicatorId } from '@shared/domain/types'
 import { CircleButton } from '@renderer/components/CircleButton'
 import { Counter } from '@renderer/components/Counter'
@@ -35,6 +36,9 @@ import { SendNoticeDialog } from '../notices/SendNoticeDialog'
 import { useUrgentView } from '../urgent/useUrgentView'
 import { DetailPanel } from './DetailPanel'
 import { FcpSidePanel } from './FcpSidePanel'
+import { ParticipantBack, ParticipantPetal } from './ParticipantFace'
+import { ParticipantSearch } from './ParticipantSearch'
+import pv from './Participant.module.css'
 import { formatDelay } from './detail-columns'
 import styles from './Focus.module.css'
 
@@ -52,6 +56,14 @@ function cssValue(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
+/** Mitad del giro del centro (ms): ahí cambian el tema y los pétalos (canto de la moneda). */
+function halfFlip(): number {
+  return reducedEffects() ? 0 : (parseFloat(cssValue('--dur-flip')) || 760) / 2
+}
+
+/** Vista por participante activa (FR-120–FR-123), asociada a su FCP. */
+type ParticipantMode = { code: string; view: ParticipantView; green: boolean; leaving: boolean }
+
 /** Ángulos iguales empezando arriba (−90°). */
 function angleOf(i: number, n: number): number {
   return -90 + (360 / n) * i
@@ -62,7 +74,11 @@ export function FocusOverlay(): React.JSX.Element {
   const code = codigo.toUpperCase()
   const navigate = useNavigate()
   // Al cerrar se vuelve a donde se abrió (pila, lista de FCP o búsqueda).
-  const returnTo = (useLocation().state as { from?: string } | null)?.from ?? '/'
+  const location = useLocation()
+  const navState = location.state as { from?: string; participant?: string } | null
+  const returnTo = navState?.from ?? '/'
+  // Desde Ctrl+K o el detalle se puede llegar con un participante ya elegido.
+  const wantedParticipant = navState?.participant ?? null
   const view = useUrgentView()
   const setIndex = useViewStore((s) => s.setIndex)
   const origin = useViewStore((s) => s.focusOrigin)
@@ -76,6 +92,11 @@ export function FocusOverlay(): React.JSX.Element {
   const [notice, setNotice] = useState<{ code: string; ids: string[] } | null>(null)
   // Panel de contacto y notas (US5), asociado a su FCP como el resto del estado del Foco.
   const [panelFor, setPanelFor] = useState<string | null>(null)
+  const [pmode, setPmode] = useState<ParticipantMode | null>(null)
+  const flipTimer = useRef<number | null>(null)
+  const openedFromNav = useRef<string | null>(null)
+  // Al volver de la vista por participante, los pétalos de la FCP reaparecen sin la espera inicial.
+  const [quickFor, setQuickFor] = useState<string | null>(null)
   const summary = useAppStore((s) => s.state?.fcps.find((f) => f.code === code) ?? null)
   const readOnly = useAppStore((s) => s.state?.sync.readOnly ?? false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -96,6 +117,70 @@ export function FocusOverlay(): React.JSX.Element {
   const progress = summary?.progress ?? null
   const openNotice = (ids: string[] = []): void =>
     setNotice({ code, ids: [...new Set([...picked, ...ids])] })
+
+  // Vista por participante: el centro gira y, a mitad del giro, cambian el tema y los pétalos.
+  const pActive = pmode?.code === code ? pmode : null
+  const flipped = !!pActive && !pActive.leaving
+  const green = !!pActive?.green
+  const atHalfFlip = (fn: () => void): void => {
+    if (flipTimer.current) window.clearTimeout(flipTimer.current)
+    flipTimer.current = window.setTimeout(fn, halfFlip())
+  }
+  const showParticipant = (view: ParticipantView): void => {
+    setDetailState(null)
+    setPmode({ code: view.fcpCode, view, green: false, leaving: false })
+    atHalfFlip(() =>
+      setPmode((p) =>
+        p && p.view.participantId === view.participantId ? { ...p, green: true } : p
+      )
+    )
+  }
+  const openParticipant = (participantId: string): void => {
+    api.focus
+      .participant(code, participantId)
+      .then((v) => v && showParticipant(v))
+      .catch(() => undefined)
+  }
+  const closeParticipant = (): void => {
+    setPmode((p) => (p ? { ...p, leaving: true } : p))
+    atHalfFlip(() => {
+      setPmode(null)
+      setQuickFor(code)
+    })
+  }
+
+  useEffect(
+    () => () => {
+      if (flipTimer.current) window.clearTimeout(flipTimer.current)
+    },
+    []
+  )
+
+  // Llegada con un participante (Ctrl+K): primero se abre el Foco y después gira (una sola vez).
+  useEffect(() => {
+    const key = `${code}|${wantedParticipant}`
+    if (!wantedParticipant || !data || openedFromNav.current === key) return
+    const timer = window.setTimeout(
+      () => {
+        openedFromNav.current = key
+        api.focus
+          .participant(code, wantedParticipant)
+          .then((v) => {
+            if (!v) return
+            setDetailState(null)
+            setPmode({ code: v.fcpCode, view: v, green: false, leaving: false })
+            if (flipTimer.current) window.clearTimeout(flipTimer.current)
+            flipTimer.current = window.setTimeout(
+              () => setPmode((p) => (p ? { ...p, green: true } : p)),
+              halfFlip()
+            )
+          })
+          .catch(() => undefined)
+      },
+      reducedEffects() ? 0 : 900
+    )
+    return () => window.clearTimeout(timer)
+  }, [code, wantedParticipant, data])
 
   // Datos del Foco (los pendientes viven en el main; aquí solo llega lo de esta FCP).
   useEffect(() => {
@@ -145,6 +230,7 @@ export function FocusOverlay(): React.JSX.Element {
   const go = (delta: number): void => {
     const next = rows[position + delta]
     if (position < 0 || !next) return
+    setPmode(null)
     setIndex(position + delta)
     navigate(`/foco/${next.code}`, { replace: true, state: { from: returnTo } })
   }
@@ -156,6 +242,7 @@ export function FocusOverlay(): React.JSX.Element {
     if (e.key === 'Escape') {
       e.preventDefault()
       if (detail) setDetail(null)
+      else if (flipped) closeParticipant()
       else close()
       return
     }
@@ -189,7 +276,9 @@ export function FocusOverlay(): React.JSX.Element {
   }
 
   const petals = data?.petals ?? []
-  const n = Math.max(1, petals.length)
+  // En la vista por participante (ya en verde) los pétalos son sus indicadores.
+  const pItems = green && pActive ? pActive.view.indicators : null
+  const n = Math.max(1, (pItems ?? petals).length)
   const top = [...petals].sort((a, b) => b.areaShare - a.areaShare).slice(0, 2)
   const intensity = urgency?.intensity ?? 0.6
   const selectedPetal = petals.find((p) => p.id === detail) ?? null
@@ -201,7 +290,12 @@ export function FocusOverlay(): React.JSX.Element {
       aria-modal="true"
       aria-label={`Foco de ${code}`}
       tabIndex={-1}
-      className={cx(styles.overlay, closing && styles.closing, detail && styles.withDetail)}
+      className={cx(
+        styles.overlay,
+        closing && styles.closing,
+        detail && styles.withDetail,
+        green && pv.green
+      )}
       onKeyDown={onKeyDown}
       style={{ '--i': intensity } as CSSProperties}
     >
@@ -209,20 +303,30 @@ export function FocusOverlay(): React.JSX.Element {
         <button type="button" className={styles.back} onClick={close}>
           <ArrowLeft size={16} aria-hidden="true" /> Volver a casos urgentes
         </button>
-        {position >= 0 && (
+        {(position >= 0 || data) && (
           <div className={styles.nav}>
-            <Counter index={position} total={rows.length} />
+            {data && (
+              <ParticipantSearch
+                key={code}
+                fcpCode={code}
+                roster={data.roster}
+                selectedId={flipped && pActive ? pActive.view.participantId : null}
+                onSelect={openParticipant}
+                onClear={closeParticipant}
+              />
+            )}
+            {position >= 0 && <Counter index={position} total={rows.length} />}
             <CircleButton
               label="FCP anterior"
               icon={<ChevronLeft size={18} />}
               onClick={() => go(-1)}
-              disabled={position === 0}
+              disabled={position <= 0}
             />
             <CircleButton
               label="FCP siguiente"
               icon={<ChevronRight size={18} />}
               onClick={() => go(1)}
-              disabled={position >= rows.length - 1}
+              disabled={position < 0 || position >= rows.length - 1}
             />
           </div>
         )}
@@ -235,26 +339,37 @@ export function FocusOverlay(): React.JSX.Element {
       >
         {/* Luz roja difuminada detrás: le da al vidrio algo que difuminar. */}
         <div className={styles.glow} aria-hidden="true" />
-        {top.map((p) => {
-          const i = petals.indexOf(p)
-          return (
+        {pItems?.map((item, i) =>
+          item.status === 'late' ? (
             <div
-              key={`glow-${p.id}`}
+              key={`pglow-${item.id}`}
               className={styles.glowPetal}
               aria-hidden="true"
-              style={{ '--a': `${angleOf(i, n)}deg`, '--share': p.areaShare } as CSSProperties}
+              style={{ '--a': `${angleOf(i, n)}deg`, '--share': 0.8 } as CSSProperties}
             />
-          )
-        })}
+          ) : null
+        )}
+        {!pItems &&
+          top.map((p) => {
+            const i = petals.indexOf(p)
+            return (
+              <div
+                key={`glow-${p.id}`}
+                className={styles.glowPetal}
+                aria-hidden="true"
+                style={{ '--a': `${angleOf(i, n)}deg`, '--share': p.areaShare } as CSSProperties}
+              />
+            )
+          })}
 
-        <SeverityStar petals={petals} />
+        {!pItems && <SeverityStar petals={petals} />}
 
         <svg className={styles.lines} viewBox="0 0 100 100" aria-hidden="true">
-          {petals.map((p, i) => {
+          {(pItems ?? petals).map((p, i) => {
             const a = (angleOf(i, n) * Math.PI) / 180
             return (
               <line
-                key={p.id}
+                key={`${pItems ? 'p' : 'f'}-${p.id}`}
                 x1="50"
                 y1="50"
                 x2={50 + LINE_REACH * Math.cos(a)}
@@ -265,37 +380,46 @@ export function FocusOverlay(): React.JSX.Element {
           })}
         </svg>
 
-        {petals.map((p, i) => (
-          <Petal
-            key={p.id}
-            petal={p}
-            index={i}
-            count={n}
-            active={detail === p.id}
-            onOpen={() => setDetail(p.id)}
-          />
+        {pItems?.map((item, i) => (
+          <ParticipantPetal key={`p-${item.id}`} item={item} index={i} angle={angleOf(i, n)} />
         ))}
+        {!pItems &&
+          petals.map((p, i) => (
+            <Petal
+              key={p.id}
+              petal={p}
+              index={i}
+              count={n}
+              active={detail === p.id}
+              quick={quickFor === code}
+              onOpen={() => setDetail(p.id)}
+            />
+          ))}
 
         {/* El círculo nace de un punto; el código va en una capa aparte para poder viajar desde la pila. */}
-        <div className={styles.lens}>
-          <div className={styles.lensRing}>
-            <Ring
-              value={urgency?.score ?? 0}
-              tone="urgent"
-              size="var(--lens-size)"
-              thickness={1.5}
-              label={`Urgencia ${Math.round((urgency?.score ?? 0) * 100)} de 100`}
-            />
+        {/* El centro es una moneda: adelante la FCP; atrás el participante (gira 180°). */}
+        <div className={cx(pv.flipper, flipped && pv.flipped)}>
+          <div className={styles.lens}>
+            <div className={styles.lensRing}>
+              <Ring
+                value={urgency?.score ?? 0}
+                tone="urgent"
+                size="var(--lens-size)"
+                thickness={1.5}
+                label={`Urgencia ${Math.round((urgency?.score ?? 0) * 100)} de 100`}
+              />
+            </div>
           </div>
-        </div>
-        <div className={styles.lensContent}>
-          <span ref={codeRef} className={cx('urgent-code', 'is-live', styles.lensCode)}>
-            {code}
-          </span>
-          <span className={styles.lensScore}>
-            Urgencia {urgency ? Math.round(urgency.score * 100) : '—'}
-          </span>
-          {missing && <span className={styles.lensScore}>Sin casos en el reporte actual</span>}
+          <div className={styles.lensContent}>
+            <span ref={codeRef} className={cx('urgent-code', 'is-live', styles.lensCode)}>
+              {code}
+            </span>
+            <span className={styles.lensScore}>
+              Urgencia {urgency ? Math.round(urgency.score * 100) : '—'}
+            </span>
+            {missing && <span className={styles.lensScore}>Sin casos en el reporte actual</span>}
+          </div>
+          <ParticipantBack view={pActive?.view ?? null} />
         </div>
       </div>
 
@@ -307,9 +431,14 @@ export function FocusOverlay(): React.JSX.Element {
           >
             <span className={styles.chipLabel}>Contacto</span>
             <span className={styles.chipValue}>
-              {summary?.contact
-                ? `${summary.contact.name || 'Sin nombre'} · ${formatPhone(summary.contact.phone)}`
-                : 'Sin contacto registrado'}
+              {summary?.contact ? (
+                <>
+                  {summary.contact.name || 'Sin nombre'} ·{' '}
+                  <span className={styles.phone}>{formatPhone(summary.contact.phone)}</span>
+                </>
+              ) : (
+                'Sin contacto registrado'
+              )}
             </span>
             <CircleButton
               label="Enviar aviso por WhatsApp"
@@ -374,9 +503,17 @@ export function FocusOverlay(): React.JSX.Element {
           </div>
           <div className={styles.footer} style={{ '--c': 4 } as CSSProperties}>
             <span className={styles.multi}>
-              {data.multiIndicatorParticipants}{' '}
-              {data.multiIndicatorParticipants === 1 ? 'participante' : 'participantes'} en 2+
-              indicadores · {data.totalOutOfZone} casos
+              {flipped && pActive ? (
+                <>
+                  {pActive.view.participantId} · {pActive.view.clear} de {pActive.view.total} al día
+                </>
+              ) : (
+                <>
+                  {data.multiIndicatorParticipants}{' '}
+                  {data.multiIndicatorParticipants === 1 ? 'participante' : 'participantes'} en 2+
+                  indicadores · {data.totalOutOfZone} casos
+                </>
+              )}
             </span>
             <PillButton icon={<NotebookPen size={16} />} onClick={() => setPanelFor(code)}>
               Notas{summary?.notes.length ? ` (${summary.notes.length})` : ''}
@@ -384,7 +521,7 @@ export function FocusOverlay(): React.JSX.Element {
             <PillButton
               variant="primary"
               icon={<Send size={16} />}
-              onClick={() => openNotice()}
+              onClick={() => openNotice(flipped && pActive ? [pActive.view.participantId] : [])}
               disabled={!canNotice}
             >
               Enviar aviso
@@ -393,13 +530,14 @@ export function FocusOverlay(): React.JSX.Element {
         </>
       )}
 
-      {detail && selectedPetal && data && (
+      {detail && selectedPetal && data && !pActive && (
         <DetailPanel
           code={code}
           petal={selectedPetal}
           rows={data.details[detail] ?? []}
           onClose={() => setDetail(null)}
           onAddToNotice={(ids) => openNotice(ids)}
+          onOpenParticipant={openParticipant}
         />
       )}
 
@@ -417,12 +555,15 @@ function Petal({
   index,
   count,
   active,
+  quick = false,
   onOpen
 }: {
   petal: FocusPetal
   index: number
   count: number
   active: boolean
+  /** Sin la espera inicial (al volver de la vista por participante). */
+  quick?: boolean
   onOpen: () => void
 }): React.JSX.Element {
   const a = angleOf(index, count)
@@ -434,7 +575,7 @@ function Petal({
   return (
     <button
       type="button"
-      className={cx(styles.petal, active && styles.petalActive)}
+      className={cx(styles.petal, active && styles.petalActive, quick && pv.quick)}
       style={
         {
           '--a': `${a}deg`,
@@ -449,7 +590,7 @@ function Petal({
     >
       <span className={styles.petalName}>{label.short}</span>
       <span className={styles.petalNumber}>
-        <CountUp value={petal.outOfZone} delayMs={600 + index * 60} />
+        <CountUp value={petal.outOfZone} delayMs={(quick ? 0 : 600) + index * 60} />
       </span>
       <span className={styles.petalMeta}>máx {formatDelay(petal.worst)}</span>
       <span className={styles.petalMeta}>{Math.round(petal.areaShare * 100)} % del área</span>

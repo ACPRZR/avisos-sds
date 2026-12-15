@@ -268,6 +268,44 @@ La US7 (mapa y matriz) se retiró porque la app no es un BI.
 
 ---
 
+## Fase 13 — Vista por participante en el Foco (US10, v0.7)
+
+- [x] T084 Spec v0.7 (US10 escenarios 10–15, FR-120–FR-123), plan §9.12.1 y esta fase
+- [x] T085 [P] Dominio: `buildParticipantView` (late/due/clear por indicador; exclusión mutua de Act. patrocinados/no patrocinados), `matchBySuffix` y `FocusData.roster` + pruebas — `src/shared/domain/participant.ts`, `focus.ts`
+  - *Nota:* `domain/participant.ts` con pruebas. Datos reales del 14-dic: el ID es siempre FCP + 5 dígitos; 4 dígitos nunca se repiten en una FCP, 3 se repiten en 12 FCP, 2 casi siempre.
+- [x] T086 IPC `focus.participant` — `src/main/ipc/focus.ts`, contrato, preload
+- [x] T087 Búsqueda "Vista por participante": botón que se abre en campo con prefijo fijo, coincidencias en vivo — `features/focus/ParticipantSearch`
+  - *Nota:* casillas con el prefijo fijo; con varias coincidencias no elige sola (se elige con clic o Enter).
+- [x] T088 Giro del centro (cara de atrás: ID + completitud), tema verde por variables, pétalos del participante, Esc / "Ver la FCP" — `features/focus/`
+  - *Nota:* el tema verde redefine `--urgent-max/min/glow` con los tokens nuevos `--complete-*` en la raíz del Foco. Al volver, los pétalos de la FCP aparecen sin la espera inicial.
+- [x] T089 Atajos: ID en el detalle, Ctrl+K y "Enviar aviso" con el participante incluido
+- [x] T090 Verificación en la app: cuadros del giro, fluidez y datos de un participante real del espacio de prueba
+  - *Nota (15-dic):* verificado en la app (espacio de prueba): búsqueda con "001" → 2 coincidencias → Enter → giro a verde "5 de 6 al día"; Esc vuelve a "Urgencia 92"; atajos del detalle y de Ctrl+K; giro a 60 fps (mediana 16,7 ms, un cuadro de 33 ms en el cambio de pétalos).
+
+**✅ Checkpoint 13:** buscar con 2–3 dígitos, elegir, ver el giro a verde con "al día" en los demás indicadores, volver con Esc.
+
+> **Pendiente de revisión del usuario (visual):** el giro y el verde en su pantalla real.
+
+---
+
+## Fase 14 — Pruebas de seguridad y de datos, filtro por zona y carga diaria (v0.3.0, 15-dic)
+
+- [x] T091 Selector de FCP (configuración inicial y Mi perfil): filtro "Filtrar por zona" (Todas + cada zona de `Lista (no borrar)`); "Marcar las visibles" marca solo esa zona; el buscador también busca por PF, SDS y zona (FR-100, atajo por Zona) — `features/setup/FcpPicker`
+  - *Nota:* los atajos por SDS y PF se cubren con el buscador (escribir el nombre y "Marcar las visibles").
+- [x] T092 Seguridad: reglas estrictas para lo que llega de la pantalla al main (código de FCP, ID de participante, lista de FCP) en todos los handlers + pruebas — `src/main/ipc/inputs.ts`
+  - *Nota:* prueba como gestor: `notes.add('../../evil')` se aceptaba y `exports.pendings({ fcpCodes: ['<script>'] })` abría el diálogo de guardar; ahora ambos dan `invalid_input`. Lo demás ya estaba bien: sin `require` ni `process` en la pantalla, la CSP bloquea scripts en línea y fetch externo, `window.open` bloqueado, IPC de admin → `forbidden`, `npm audit` sin vulnerabilidades.
+- [x] T093 Datos: prueba real opcional que compara cada campo de las tablas del detalle con su celda del Excel — `tests/real/detail-vs-excel.test.ts`
+  - *Nota:* Excel del 14-dic: 14.563 casos fuera de zona, 28 campos, 0 diferencias (cartas 7.570, no escriben 1.175, actualizaciones 5.203, regalos 615).
+- [x] T094 Aviso desde la vista por participante: si el participante solo tiene casos por vencer, el aviso igual lo incluye, marcado "por vencer" — `src/shared/domain/notice-compose.ts`
+- [x] T095 Revisión visual a la ventana mínima (1280×800) de todas las pantallas: el teléfono del contacto ya no se parte; el pie del Foco ya no parte los botones — `features/focus/`
+- [x] T096 Carga diaria del Excel a la base en un paso: `db/cargar_excel_del_dia.ps1` (CSV en una carpeta temporal, reglas + corte en una transacción, borra los CSV siempre) — `db/`
+  - *Nota:* probado en una base desechable con el Excel del 14-dic: 14.563 fuera de zona, 0 rechazadas; fecha mala, fecha futura, archivo inexistente y base apagada terminan sin cargar nada; repetir la fecha reemplaza el corte.
+- [x] T097 Versión 0.3.0: instalador `dist/Indicadores-Setup-0.3.0.exe`
+
+**✅ Checkpoint 14:** en Mi perfil, elegir una zona y "Marcar las visibles"; correr el script con el Excel del día.
+
+---
+
 ## Dependencias
 
 ```

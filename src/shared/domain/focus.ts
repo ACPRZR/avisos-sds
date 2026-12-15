@@ -1,4 +1,5 @@
 import { INDICATOR_IDS } from './indicator-ids'
+import { participantRoster } from './participant'
 import type { IndicatorId, Pending, Snapshot } from './types'
 
 /**
@@ -46,6 +47,8 @@ export type FocusData = {
   /** Participantes fuera de zona en 2+ indicadores. */
   multiIndicatorParticipants: number
   details: Partial<Record<IndicatorId, FocusRow[]>>
+  /** ID de los participantes de la FCP en el reporte (en zona o no): para la vista por participante. */
+  roster: string[]
 }
 
 /** Ámbito de comparación para la "porción del área": códigos de FCP o todas. */
@@ -123,7 +126,8 @@ export function buildFocus(
     petals,
     totalOutOfZone: mine.length,
     multiIndicatorParticipants: [...byParticipant.values()].filter((s) => s.size >= 2).length,
-    details
+    details,
+    roster: participantRoster(snapshot.pendings, wanted)
   }
 }
 

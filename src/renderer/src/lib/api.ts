@@ -42,7 +42,8 @@ export const api: Api = {
   },
   focus: {
     get: (code, scope) => unwrap(bridge.focus.get(code, scope)),
-    search: (query) => unwrap(bridge.focus.search(query))
+    search: (query) => unwrap(bridge.focus.search(query)),
+    participant: (code, participantId) => unwrap(bridge.focus.participant(code, participantId))
   },
   notices: {
     preview: (fcpCode, opts) => unwrap(bridge.notices.preview(fcpCode, opts)),

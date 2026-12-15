@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.6 (lectura de la base `avisos_sds`: `DatabaseReportSource`) |
+| Versión | 0.7 (vista por participante en el Foco) |
 | Fecha | 2026-12-14 |
-| Basado en | `spec.md` v0.6 |
+| Basado en | `spec.md` v0.7 |
 | Lo ejecuta | Claude Code, siguiendo `tasks.md` |
 
 > **Cómo leer este documento.** `spec.md` dice **qué** se construye; este archivo dice **cómo**: tecnología, arquitectura, formato de los datos y sistema de diseño. Cada decisión trae su **por qué** y las alternativas descartadas, para que se pueda revisar más adelante.
@@ -706,6 +706,15 @@ Utilidades de movimiento en `src/renderer/src/motion/`: `circularReveal()` (WAAP
 **Accesibilidad:** el Foco es un `dialog` modal. El foco del teclado va al centro; `Tab` recorre pétalos → fichas → acción; `Enter` en un pétalo abre el detalle; `Esc` retrocede un nivel.
 
 ---
+
+#### 9.12.1 Vista por participante (v0.7, FR-120–FR-123)
+
+- **Datos:** `FocusData.roster` = ID de los participantes de la FCP que aparecen en el reporte (en zona o no). `focus.participant(code, id)` devuelve `ParticipantView` (función pura `buildParticipantView` sobre el snapshot): por indicador activo, estado `late | due | clear`, cantidad y peor atraso.
+- **Búsqueda:** `matchBySuffix(roster, dígitos)`: IDs que terminan en lo escrito (o que empiezan, si se escribe el ID completo). Una sola coincidencia → se elige.
+- **Giro:** el lente y su contenido quedan dentro de un contenedor con `transform: perspective() rotateY()` y `backface-visibility: hidden`; la cara de atrás (ID + anillo de completitud) está girada 180°. Duración `--dur-flip`, curva `--ease-in-out`. El tema cambia en la mitad del giro (canto de la moneda).
+- **Tema verde:** la vista cambia de color redefiniendo `--urgent-max`, `--urgent-min` y `--urgent-glow` con los tokens `--complete-*` en la raíz del Foco: pétalos, brillos y anillos se recolorean sin CSS nuevo para cada uno.
+- **Pétalos del participante:** mismos lugares y entrada escalonada que los de la FCP. Atrasado = brillo pleno; por vencer = medio; al día = tenue con "Al día".
+- **Reducir efectos:** sin giro 3D; fundido corto.
 
 ## 10. Estructura del proyecto
 

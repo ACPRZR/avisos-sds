@@ -2,6 +2,7 @@ import type { AppErrorCode } from './errors'
 import type { IndicatorSummary, SkippedGroup } from './domain/import'
 import type { ExcelMismatch } from './domain/indicators/types'
 import type { FocusData, FocusScope } from './domain/focus'
+import type { ParticipantView } from './domain/participant'
 import type { NoticePreview } from './domain/notice-compose'
 import type {
   AppState,
@@ -48,7 +49,8 @@ export const IPC = {
   },
   focus: {
     get: 'focus:get',
-    search: 'focus:search'
+    search: 'focus:search',
+    participant: 'focus:participant'
   },
   notices: {
     preview: 'notices:preview',
@@ -186,6 +188,8 @@ export interface Api {
     /** `scope`: FCP con las que se compara la "porción del área" (Mi área o todas). `null` si no existe. */
     get(code: string, scope: FocusScope): Promise<FocusData | null>
     search(query: string): Promise<ParticipantHit[]>
+    /** Vista por participante (FR-120–FR-123): null si no aparece en el reporte de esa FCP. */
+    participant(code: string, participantId: string): Promise<ParticipantView | null>
   }
   /** Avisos por WhatsApp (US3). Cualquier rol; anular solo el autor o un admin. */
   notices: {

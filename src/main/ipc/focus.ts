@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { buildFocus, findParticipants, type FocusData } from '@shared/domain/focus'
-import { FcpCodeSchema } from '@shared/domain/schemas'
+import { buildParticipantView, type ParticipantView } from '@shared/domain/participant'
+import { FcpCodeInputSchema, FcpCodesInputSchema, ParticipantIdInputSchema } from './inputs'
 import { IPC, type ParticipantHit } from '@shared/ipc-contract'
 import type { AppContext } from '../context'
 import type { Register } from './index'
@@ -17,7 +18,7 @@ export function registerFocus(ctx: AppContext, register: Register): void {
 
   register(
     IPC.focus.get,
-    z.tuple([FcpCodeSchema, z.union([z.array(FcpCodeSchema).max(2000), z.literal('all')])]),
+    z.tuple([FcpCodeInputSchema, FcpCodesInputSchema]),
     async ([code, scope]): Promise<FocusData | null> => {
       const snapshot = await currentSnapshot()
       return snapshot ? buildFocus(snapshot, code, scope) : null
@@ -30,6 +31,22 @@ export function registerFocus(ctx: AppContext, register: Register): void {
     async ([query]): Promise<ParticipantHit[]> => {
       const snapshot = await currentSnapshot()
       return snapshot ? findParticipants(snapshot, query) : []
+    }
+  )
+
+  register(
+    IPC.focus.participant,
+    z.tuple([FcpCodeInputSchema, ParticipantIdInputSchema]),
+    async ([code, participantId]): Promise<ParticipantView | null> => {
+      const snapshot = await currentSnapshot()
+      if (!snapshot) return null
+      const enabled = ctx.state?.settings.enabledIndicators
+      return buildParticipantView(
+        snapshot,
+        code.toUpperCase(),
+        participantId.toUpperCase(),
+        enabled
+      )
     }
   )
 }

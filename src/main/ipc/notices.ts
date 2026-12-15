@@ -2,7 +2,7 @@ import { shell } from 'electron'
 import { z } from 'zod'
 import { buildPhoto, composeNotice, type NoticePreview } from '@shared/domain/notice-compose'
 import { buildWhatsAppUrl, normalizePhone } from '@shared/domain/phone'
-import { FcpCodeSchema } from '@shared/domain/schemas'
+import { FcpCodeInputSchema, ParticipantIdInputSchema } from './inputs'
 import { AppError } from '@shared/errors'
 import { IPC, type NoticeSendResult } from '@shared/ipc-contract'
 import type { AppContext } from '../context'
@@ -22,11 +22,11 @@ export function registerNotices(ctx: AppContext, register: Register): void {
   register(
     IPC.notices.preview,
     z.tuple([
-      FcpCodeSchema,
+      FcpCodeInputSchema,
       z
         .object({
           templateId: z.string().max(40).optional(),
-          participantIds: z.array(z.string().min(1).max(40)).max(500).optional()
+          participantIds: z.array(ParticipantIdInputSchema).max(500).optional()
         })
         .optional()
     ]),
@@ -50,7 +50,7 @@ export function registerNotices(ctx: AppContext, register: Register): void {
     IPC.notices.send,
     z.tuple([
       z.object({
-        fcpCode: FcpCodeSchema,
+        fcpCode: FcpCodeInputSchema,
         templateId: z.string().min(1).max(40),
         message: z.string().trim().min(1).max(4000)
       })

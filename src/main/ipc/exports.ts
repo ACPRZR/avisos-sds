@@ -4,7 +4,8 @@ import { basename, join } from 'node:path'
 import * as XLSX from 'xlsx'
 import { z } from 'zod'
 import { pendingRows, progressRows, type Row } from '@shared/domain/export-rows'
-import { FcpCodeSchema, IndicatorIdSchema } from '@shared/domain/schemas'
+import { IndicatorIdSchema } from '@shared/domain/schemas'
+import { FcpCodesInputSchema } from './inputs'
 import { AppError } from '@shared/errors'
 import { IPC } from '@shared/ipc-contract'
 import type { AppContext } from '../context'
@@ -32,7 +33,7 @@ export function registerExports(ctx: AppContext, register: Register): void {
     IPC.exports.pendings,
     z.tuple([
       z.object({
-        fcpCodes: z.union([z.array(FcpCodeSchema).max(2000), z.literal('all')]),
+        fcpCodes: FcpCodesInputSchema,
         indicators: z.union([z.array(IndicatorIdSchema).max(20), z.literal('all')])
       })
     ]),

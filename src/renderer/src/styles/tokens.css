@@ -23,6 +23,10 @@
   /* Verde de calma ("sin problemas") */
   --calm: #c8f03c;
   --calm-soft: rgba(200, 240, 60, 0.12);
+  /* Completitud (vista por participante, FR-121): reemplaza al rojo de urgencia con verde */
+  --complete-max: #c8f03c; /* = --calm */
+  --complete-min: #7fa324; /* contraste 7:1 sobre negro */
+  --complete-glow: 200, 240, 60; /* RGB para rgba(var(--complete-glow), alfa) */
 
   /* Vidrio (v0.5, inspirado en Glassy Music): tinte oscuro leve + desenfoque saturado que además
      ILUMINA un poco lo de atrás (como el vidrio esmerilado), para que no se vea como un disco gris.
@@ -74,6 +78,7 @@
   /* Entrada de la bienvenida: arranque suave y frenado largo, como tinta que se expande en agua */
   --ease-bloom: cubic-bezier(0.6, 0, 0.18, 1);
   --dur-step: 900ms; /* un paso de la pila (medido en GRAN: ~0,9 s) */
+  --dur-flip: 760ms; /* giro del centro del Foco a la vista por participante */
   --dur-press: 110ms; /* la burbuja se aprieta antes de abrirse (anticipación) */
   --dur-reveal: 950ms; /* burbuja → pantalla negra */
   --dur-ui: 200ms; /* hover, foco, filtros */

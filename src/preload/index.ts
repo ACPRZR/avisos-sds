@@ -46,7 +46,8 @@ const api: BridgeApi = {
   },
   focus: {
     get: (code, scope) => invoke(IPC.focus.get, code, scope),
-    search: (query) => invoke(IPC.focus.search, query)
+    search: (query) => invoke(IPC.focus.search, query),
+    participant: (code, participantId) => invoke(IPC.focus.participant, code, participantId)
   },
   notices: {
     preview: (fcpCode, opts) => invoke(IPC.notices.preview, fcpCode, opts),

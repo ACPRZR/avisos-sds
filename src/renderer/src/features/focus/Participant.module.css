@@ -1,0 +1,353 @@
+/*
+ * Vista por participante (spec US10 10–15, plan §9.12.1).
+ * Todo el cambio de color sale de redefinir las variables de urgencia con las de completitud:
+ * pétalos, brillos, anillo y letras de Focus.module.css se recolorean solos.
+ */
+
+/* ── Tema verde (se aplica en la raíz del Foco a mitad del giro) ── */
+.green {
+  --urgent-max: var(--complete-max);
+  --urgent-min: var(--complete-min);
+  --urgent-glow: var(--complete-glow);
+}
+
+/* ── El giro: el centro es una moneda con dos caras ── */
+.flipper {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  transform: perspective(1600px) rotateY(0deg);
+  transition: transform var(--dur-flip) var(--ease-in-out);
+}
+
+.flipped {
+  transform: perspective(1600px) rotateY(180deg);
+}
+
+.flipper > * {
+  backface-visibility: hidden;
+}
+
+.back {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--lens-size);
+  height: var(--lens-size);
+  transform: translate(-50%, -50%) rotateY(180deg);
+  border-radius: var(--r-full);
+  background: var(--lens-bg);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+.backRing {
+  position: absolute;
+  inset: 0;
+}
+
+.backContent {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.backPrefix,
+.backLabel {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.backId {
+  font-family: var(--font-display);
+  font-size: calc(var(--lens-size) * 0.16);
+  line-height: 1;
+}
+
+.backSub {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+
+/* ── Pétalos del participante: mismos lugares, entrada escalonada sin la espera inicial ── */
+.quick.quick {
+  animation-delay: calc(var(--pi) * var(--stagger-petal));
+}
+
+.petal.petal {
+  cursor: default;
+  animation-delay: calc(var(--pi) * var(--stagger-petal));
+}
+
+.late.late {
+  box-shadow:
+    var(--glass-highlight),
+    inset 0 0 0 var(--border-w) rgba(var(--complete-glow), 0.55);
+}
+
+.due.due {
+  box-shadow:
+    var(--glass-highlight),
+    inset 0 0 0 var(--border-w) rgba(var(--complete-glow), 0.25);
+}
+
+.clear.clear {
+  color: var(--text-2);
+}
+
+.status {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--complete-max);
+}
+
+.clear .status {
+  color: var(--complete-min);
+}
+
+/* ── Búsqueda: un botón que se abre en un campo con el prefijo de la FCP ── */
+.search {
+  position: relative;
+}
+
+.pill,
+.field,
+.selected {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--circle-btn);
+  padding: 0 var(--space-4);
+  border-radius: var(--r-full);
+  border: var(--border-w) solid var(--line-strong);
+  background: var(--glass);
+  backdrop-filter: var(--glass-filter);
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.pill {
+  cursor: pointer;
+  transition:
+    background var(--dur-ui) var(--ease-out-expo),
+    border-color var(--dur-ui) var(--ease-out-expo);
+}
+
+.pill:hover {
+  background: var(--glass-strong);
+  border-color: var(--text-2);
+}
+
+.pill:focus-visible,
+.iconButton:focus-visible {
+  outline: var(--focus-w) solid var(--text-1);
+  outline-offset: 2px;
+}
+
+/* Se abre "hacia la izquierda" desde donde estaba el botón. */
+.field {
+  position: relative;
+  padding-right: var(--space-2);
+  text-transform: none;
+  animation: field-open var(--dur-ui) var(--ease-out-expo) both;
+}
+
+.field:focus-within {
+  border-color: var(--complete-max);
+}
+
+@keyframes field-open {
+  from {
+    clip-path: inset(0 0 0 65% round var(--r-full));
+    opacity: 0.4;
+  }
+  to {
+    clip-path: inset(0 round var(--r-full));
+    opacity: 1;
+  }
+}
+
+.prefix {
+  font-size: var(--fs-data);
+  color: var(--text-3);
+}
+
+.slots {
+  position: relative;
+  display: inline-flex;
+  gap: var(--space-1);
+  font-size: var(--fs-data);
+}
+
+.slot {
+  width: 1ch;
+  text-align: center;
+  color: var(--text-3);
+}
+
+.slotOn {
+  color: var(--complete-max);
+}
+
+/* El campo real está encima de las casillas, invisible: escribe y se ve en las casillas. */
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font: inherit;
+  outline: none;
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--circle-btn) - var(--space-3));
+  height: calc(var(--circle-btn) - var(--space-3));
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  background: var(--fill-strong);
+  color: var(--text-1);
+}
+
+.selected {
+  padding-right: var(--space-2);
+  border-color: rgba(var(--complete-glow), 0.55);
+}
+
+.selectedId {
+  color: var(--complete-max);
+  font-size: var(--fs-data);
+}
+
+.matches {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 6;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.match {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: calc(var(--circle-btn) - var(--space-2));
+  padding: 0 var(--space-4);
+  border-radius: var(--r-full);
+  border: var(--border-w) solid var(--line);
+  background: var(--bg-1);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-data);
+  cursor: pointer;
+  animation: match-in var(--dur-ui) var(--ease-out-expo) calc(var(--n) * 30ms) both;
+}
+
+.match[aria-selected='true'],
+.match:hover {
+  border-color: var(--complete-max);
+  color: var(--text-2);
+}
+
+.matchEnd {
+  color: var(--complete-max);
+}
+
+@keyframes match-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-2)));
+  }
+}
+
+.none {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  width: max-content;
+  max-width: 22rem;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-panel);
+  border: var(--border-w) solid var(--line);
+  background: var(--bg-1);
+  color: var(--text-2);
+  font-size: var(--fs-label);
+  text-transform: none;
+}
+
+/* ID del detalle que abre la vista por participante: mismo ancho y recorte que el texto (sin relleno). */
+.idLink {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.idLink:hover {
+  color: var(--complete-max);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.idLink:focus-visible {
+  outline: var(--focus-w) solid var(--text-1);
+  outline-offset: 2px;
+}
+
+:global([data-reduce-effects='true']) .flipper {
+  transition: none;
+}
+
+:global([data-reduce-effects='true']) .field,
+:global([data-reduce-effects='true']) .match {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flipper {
+    transition: none;
+  }
+  .field,
+  .match {
+    animation: none;
+  }
+}
