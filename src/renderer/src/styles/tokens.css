@@ -1,0 +1,220 @@
+/*
+ * Tokens de diseño — única fuente de colores, tamaños, radios y tiempos (plan §2.6).
+ * Bloque 1: exacto según plan §9.3. Bloque 2: plan §9.12 (Foco).
+ * Bloque 3: PROPUESTA pendiente de aprobar y copiar a plan §9.3.
+ */
+
+/* ── Bloque 1 · plan §9.3 ─────────────────────────────────────────────── */
+:root {
+  /* Base */
+  --bg-0: #000000; /* pantalla de casos urgentes */
+  --bg-1: #0b0c0d; /* superficies sólidas, pantallas secundarias */
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --text-1: #f4f5f4;
+  --text-2: #a9aeab;
+  --text-3: #6f7471;
+
+  /* Rojo de urgencia: la intensidad (0–1) mezcla entre mínimo y máximo */
+  --urgent-max: #ff2a1f; /* contraste 5,6:1 sobre negro */
+  --urgent-min: #b3261e; /* contraste 3,2:1 sobre negro: mínimo para texto grande */
+  --urgent-glow: 255, 42, 31; /* RGB para rgba(var(--urgent-glow), alfa) */
+
+  /* Verde de calma ("sin problemas") */
+  --calm: #c8f03c;
+  --calm-soft: rgba(200, 240, 60, 0.12);
+
+  /* Vidrio (v0.5, inspirado en Glassy Music): tinte oscuro leve + desenfoque saturado que además
+     ILUMINA un poco lo de atrás (como el vidrio esmerilado), para que no se vea como un disco gris.
+     Valores elegidos comparando variantes sobre la foto de bienvenida. Solo sobre foto o luz (§9.2). */
+  --glass: rgba(14, 16, 22, 0.1);
+  --glass-strong: rgba(14, 16, 22, 0.2);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-filter: blur(var(--blur)) saturate(200%) brightness(1.25) contrast(0.9);
+  /* Borde de luz: más claro arriba a la izquierda (por donde entra la luz) y un rebote abajo. */
+  --glass-rim: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.6),
+    rgba(255, 255, 255, 0.08) 35%,
+    rgba(255, 255, 255, 0) 60%,
+    rgba(255, 255, 255, 0.22)
+  );
+  /* Brillo especular dentro del vidrio. */
+  --glass-sheen: radial-gradient(
+    120% 80% at 30% 0%,
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0) 55%
+  );
+  --glass-highlight:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  --glass-shadow: 0 30px 80px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --glass-text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  --glass-text-drop: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35)); /* para texto con gradiente */
+  --blur: 12px;
+
+  /* Profundidad de la pila: desenfoque por posición (como las líneas que no suenan en una letra). */
+  --depth-blur: 0.35px;
+
+  /* Rellenos sutiles sobre negro (donde no hay nada que desenfocar): hover, opción activa. */
+  --fill: rgba(255, 255, 255, 0.06);
+  --fill-strong: rgba(255, 255, 255, 0.1);
+
+  /* Bienvenida: velo sobre la foto (§9.4) */
+  --veil: linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.45));
+
+  /* Tipografía */
+  --font-display:
+    'Indicadores Display', 'Geist', sans-serif; /* alias de la display elegida (§9.5) */
+  --font-sans: 'Geist', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+
+  /* Movimiento (medido en las referencias y ajustado a interfaz) */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-step: 900ms; /* un paso de la pila (medido en GRAN: ~0,9 s) */
+  --dur-reveal: 800ms; /* burbuja → pantalla negra */
+  --dur-ui: 200ms; /* hover, foco, filtros */
+  --stagger: 40ms; /* retraso entre códigos de la pila */
+
+  --r-full: 9999px;
+  --r-panel: 28px;
+}
+
+[data-reduce-effects='true'] {
+  --blur: 0px;
+  --depth-blur: 0px;
+  --glass-filter: none;
+  --glass: rgba(14, 16, 22, 0.72); /* sin desenfoque, el tinte sube para que el texto se lea */
+  --glass-strong: rgba(14, 16, 22, 0.8);
+  --dur-step: 0ms;
+  --dur-reveal: 150ms;
+  --dur-ui: 0ms;
+  --stagger: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-step: 0ms;
+    --dur-reveal: 150ms;
+    --stagger: 0ms;
+  }
+}
+
+/*
+ * Letras rojas de urgencia (v0.5, inspirado en la letra activa de Glassy Music).
+ * Intensidad --i (0–1): más intensidad = rojo más vivo y brillo más grande.
+ * - El relleno es un gradiente recortado al texto (background-clip). En reposo la franja de luz
+ *   queda fuera de la palabra (relleno parejo); solo el código activo la hace pasar.
+ * - El brillo usa drop-shadow (no text-shadow, que se pintaría ENCIMA del gradiente).
+ *   Dos capas: un halo cercano y nítido + uno amplio y difuso.
+ * - `.is-live` (el código de adelante / seleccionado): un destello cruza la palabra cada 6 s,
+ *   como la línea que está sonando. Se apaga con Reducir efectos.
+ */
+.urgent-code {
+  --urgent-c: color-mix(in oklab, var(--urgent-max) calc(var(--i) * 100%), var(--urgent-min));
+  --urgent-hot: color-mix(in oklab, var(--urgent-c) calc(100% - 30% * var(--i)), var(--text-1));
+  display: inline-block;
+  color: var(--urgent-c);
+  background-image: linear-gradient(
+    110deg,
+    var(--urgent-c) 38%,
+    var(--urgent-hot) 50%,
+    var(--urgent-c) 62%
+  );
+  background-size: 250% 100%;
+  background-position: -25% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(
+      0 0 calc(2px + 6px * var(--i)) rgba(var(--urgent-glow), calc(0.25 + 0.45 * var(--i)))
+    )
+    drop-shadow(
+      0 0 calc(14px + 34px * var(--i)) rgba(var(--urgent-glow), calc(0.08 + 0.32 * var(--i)))
+    );
+}
+
+.urgent-code.is-live {
+  animation: urgent-shimmer 6s cubic-bezier(0.45, 0.03, 0.52, 0.96) infinite;
+}
+
+/* El destello cruza en el primer sexto del ciclo y luego descansa. */
+@keyframes urgent-shimmer {
+  0% {
+    background-position: 125% 0;
+  }
+  16.67% {
+    background-position: -25% 0;
+  }
+  100% {
+    background-position: -25% 0;
+  }
+}
+
+[data-reduce-effects='true'] .urgent-code.is-live {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urgent-code.is-live {
+    animation: none;
+  }
+}
+
+/* ── Bloque 2 · plan §9.12 (Foco de FCP) ──────────────────────────────── */
+:root {
+  --dur-center: 600ms; /* el código viaja al centro */
+  --dur-grow: 400ms; /* el centro nace de un punto */
+  --dur-line: 300ms; /* líneas guía hacia cada pétalo */
+  --dur-petal: 500ms; /* cada pétalo se abre */
+  --stagger-petal: 60ms; /* retraso entre pétalos */
+  --dur-count: 600ms; /* los números suben solos */
+  --dur-close: 400ms; /* cierre (más rápido que la apertura) */
+
+  /* Geometría del Foco (plan §9.12) */
+  --lens-size: clamp(200px, 22vmin, 280px); /* círculo central */
+  --petal-size: calc(var(--lens-size) * 0.9); /* pétalos: 0,9× el centro */
+  --petal-dist: calc(var(--lens-size) * 0.8); /* se superponen con el centro y entre sí */
+  --glow-blur: 80px; /* manchas rojas detrás del vidrio */
+  --detail-w: 62vw; /* panel de detalle (nivel 2) */
+  --fcp-circle: 128px; /* círculos de la lista de FCP */
+  --lens-bg: rgba(10, 10, 12, 0.62); /* centro del Foco: vidrio oscuro para leer el código */
+}
+
+/* ── Bloque 3 · PROPUESTA (no está en plan §9.3) ──────────────────────── */
+/* Tamaños que el plan define en §9.4–9.10 pero no como tokens. Se agregan aquí para cumplir
+   la regla "ningún tamaño fuera de tokens.css". Revisar en el Checkpoint 1. */
+:root {
+  --titlebar-h: 40px; /* §9.9 altura de titleBarOverlay */
+  --border-w: 1px; /* §9.4 borde de vidrio */
+  --focus-w: 2px; /* §9.10 anillo de foco */
+
+  --fs-title: clamp(56px, 9vw, 160px); /* §9.6 "CASOS URGENTES" */
+  --fs-code: clamp(48px, 7vw, 120px); /* §9.6 código de FCP en la pila */
+  --fs-name: clamp(40px, 4vw, 56px); /* §9.4 nombre en la bienvenida (40–56) */
+  --fs-ui-lg: 18px; /* §9.4 "Bienvenido," */
+  --fs-ui: 14px; /* §9.5 interfaz (13–18) */
+  --fs-data: 12px; /* §9.5 mono de datos y contador */
+  --fs-label: 11px; /* §9.5 mono de etiquetas */
+  --tracking-label: 0.04em; /* §9.5 */
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+  --space-6: 64px;
+
+  /* Componentes base (Fase 2, plan §9.4–9.8) */
+  --circle-btn: 44px; /* §9.6 botones circulares */
+  --field-h: 44px; /* campos y botones píldora */
+  --bubble-size: clamp(280px, 32vmin, 420px); /* §9.4 burbuja de bienvenida */
+  --ring-calm: 240px; /* §9.6 anillo de "sin casos" */
+  --radial-r: 220px; /* radio del menú radial (5 círculos + etiquetas sin chocar) */
+  --radial-item: 60px; /* círculos del menú radial */
+  --dot: 10px; /* círculos ●/○ de los filtros */
+  --progress-h: 2px; /* línea de progreso */
+  --dialog-w: min(560px, 92vw);
+  --panel-w: min(520px, 92vw);
+  --content-w: 640px; /* ancho de lectura de la configuración inicial */
+  --scrim: rgba(0, 0, 0, 0.6); /* fondo atenuado detrás de menús y diálogos */
+}

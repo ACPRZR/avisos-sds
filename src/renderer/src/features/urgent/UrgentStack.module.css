@@ -1,0 +1,72 @@
+/* Escenario 3D (plan §9.6). La pila crece de abajo a la izquierda hacia arriba a la derecha. */
+.stage {
+  position: absolute;
+  inset: 0;
+  perspective: 1400px;
+  perspective-origin: 30% 70%;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-center) var(--ease-out-expo),
+    transform var(--dur-center) var(--ease-out-expo);
+}
+
+/* Foco abierto: los demás códigos retroceden y se apagan (plan §9.12, 0–200 ms). */
+.dimmed {
+  opacity: 0.08;
+  transform: scale(0.96);
+  transition-duration: var(--dur-ui);
+}
+
+.stack {
+  position: absolute;
+  left: 6vw;
+  bottom: 18vh;
+  transform-style: preserve-3d;
+  pointer-events: auto;
+  outline: none;
+}
+
+.item {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  /* Paso entre posiciones más amplio que en plan §9.6 (7,5vw · 5vh · 160px): un código es una
+     palabra ancha, no una foto como en la referencia, y con el paso original se encimaban. */
+  transform: translate3d(calc(var(--k) * 9vw), calc(var(--k) * -10vh), calc(var(--k) * -200px))
+    rotateY(-18deg);
+  opacity: max(0.12, calc(1 - var(--k) * 0.14));
+  filter: blur(calc(max(var(--k), 0) * var(--depth-blur)));
+  /* Cada código empieza k × --stagger más tarde: la ola recorre la pila de adelante hacia atrás. */
+  transition:
+    transform var(--dur-step) var(--ease-out-expo) calc(var(--d) * var(--stagger)),
+    opacity var(--dur-step) var(--ease-out-expo) calc(var(--d) * var(--stagger)),
+    filter var(--dur-step) var(--ease-out-expo) calc(var(--d) * var(--stagger));
+  will-change: transform, opacity;
+}
+
+/* Los ya pasados salen hacia adelante y a la izquierda, agrandándose y desvaneciéndose. */
+.passed {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Antes de entrar (T043a): al fondo e invisibles, sin transición. */
+.waiting {
+  opacity: 0;
+  transition: none;
+}
+
+.code {
+  font-family: var(--font-display);
+  font-size: var(--fs-code);
+  line-height: 1;
+}
+
+.stack:focus-visible [aria-selected='true'] .code {
+  outline: var(--focus-w) solid var(--text-1);
+  outline-offset: var(--space-2);
+  border-radius: var(--r-panel);
+}

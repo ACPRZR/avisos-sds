@@ -1,0 +1,82 @@
+.root {
+  position: relative;
+  width: var(--circle-btn);
+  height: var(--circle-btn);
+}
+
+.trigger {
+  position: relative;
+  z-index: 2;
+  background: var(--bg-0);
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: var(--scrim);
+}
+
+.menu {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada círculo se ubica en su ángulo a --radial-r del centro del botón.
+   no-drag: si un círculo cae sobre la franja de arrastre, igual recibe clics. */
+.item {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  app-region: no-drag;
+  transform: translate(-50%, -50%) rotate(var(--a)) translate(var(--radial-r))
+    rotate(calc(-1 * var(--a)));
+}
+
+/* "Todo nace de un punto": crecen desde el botón, uno tras otro. */
+.petal {
+  width: var(--radial-item);
+  height: var(--radial-item);
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 0;
+  border-radius: var(--r-full);
+  border: var(--border-w) solid var(--line-strong);
+  background: var(--fill-strong);
+  backdrop-filter: blur(var(--blur));
+  color: var(--text-1);
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0);
+  transition:
+    transform var(--dur-ui) var(--ease-out-expo) calc(var(--n) * var(--stagger)),
+    opacity var(--dur-ui) calc(var(--n) * var(--stagger)),
+    background var(--dur-ui);
+}
+
+.open .petal {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.petal:hover {
+  background: var(--line-strong);
+}
+
+.label {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-1);
+}

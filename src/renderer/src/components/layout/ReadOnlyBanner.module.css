@@ -1,0 +1,23 @@
+.banner {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--titlebar-h) + var(--space-2));
+  transform: translateX(-50%);
+  z-index: 6;
+  max-width: var(--dialog-w);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--r-full);
+  border: var(--border-w) solid var(--line-strong);
+  background: var(--bg-1);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-align: center;
+}
+
+.banner strong {
+  color: var(--text-1);
+  font-weight: 400;
+  text-transform: uppercase;
+}

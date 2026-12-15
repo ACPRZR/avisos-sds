@@ -1,0 +1,243 @@
+/* ── Diálogo "Enviar aviso" y "Anular" ───────────────────────────── */
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.input,
+.search,
+.select {
+  height: var(--field-h);
+  padding: 0 var(--space-4);
+  border-radius: var(--r-full);
+  border: var(--border-w) solid var(--line-strong);
+  background: transparent;
+  color: var(--text-1);
+  font-size: var(--fs-ui);
+}
+
+.select option {
+  background: var(--bg-1);
+}
+
+.message {
+  min-height: 14rem;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-panel);
+  border: var(--border-w) solid var(--line-strong);
+  background: transparent;
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: var(--fs-ui);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.input:focus-visible,
+.search:focus-visible,
+.select:focus-visible,
+.message:focus-visible {
+  outline: var(--focus-w) solid var(--text-1);
+  outline-offset: 2px;
+}
+
+.contactLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.contactValue {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: var(--fs-data);
+  color: var(--text-1);
+}
+
+.contactForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--r-panel);
+  border: var(--border-w) solid var(--line);
+  background: var(--fill);
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-2);
+}
+
+/* Advertencia de aviso reciente: tono calmo, no alarma (plan §9.8). */
+.warning {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-panel);
+  border: var(--border-w) solid var(--calm);
+  background: var(--calm-soft);
+  color: var(--text-1);
+}
+
+.error {
+  margin: 0;
+  color: var(--urgent-max);
+}
+
+/* ── Historial ─────────────────────────────────────────────────────── */
+.page {
+  min-height: 100%;
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--fs-name);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.search {
+  width: 200px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: var(--content-w);
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border-radius: var(--r-panel);
+  border: var(--border-w) solid var(--line);
+  background: var(--fill);
+}
+
+.itemMain {
+  display: grid;
+  grid-template-columns: 8rem 6.5rem 10rem 6rem 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.itemActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.when,
+.cases {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.code {
+  font-family: var(--font-display);
+  font-size: var(--fs-data);
+}
+
+.who {
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.snippet {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+}
+
+.voided .itemMain {
+  text-decoration: line-through;
+  color: var(--text-3);
+}
+
+.voidNote,
+.expanded {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.voidNote {
+  color: var(--text-3);
+  font-size: var(--fs-label);
+}
+
+.expanded {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+.fullMessage {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: var(--font-sans);
+  font-size: var(--fs-ui);
+  color: var(--text-2);
+}

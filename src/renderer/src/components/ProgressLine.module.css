@@ -1,0 +1,22 @@
+.track {
+  position: relative;
+  width: 100%;
+  height: var(--progress-h);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transition: transform var(--dur-step) var(--ease-out-expo);
+}
+
+.urgent {
+  background: var(--urgent-max);
+}
+
+.neutral {
+  background: var(--text-1);
+}

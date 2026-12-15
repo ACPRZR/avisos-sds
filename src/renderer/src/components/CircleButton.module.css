@@ -1,0 +1,38 @@
+.button {
+  flex: none;
+  width: var(--circle-btn);
+  height: var(--circle-btn);
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border-radius: var(--r-full);
+  border: var(--border-w) solid var(--line-strong);
+  background: transparent;
+  color: var(--text-1);
+  cursor: pointer;
+  transition:
+    background var(--dur-ui) var(--ease-out-expo),
+    border-color var(--dur-ui),
+    color var(--dur-ui);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--fill-strong);
+}
+
+/* Las flechas de la pila se rellenan de rojo al pasar el mouse (plan §9.6). */
+.urgent:hover:not(:disabled) {
+  background: var(--urgent-max);
+  border-color: var(--urgent-max);
+}
+
+.calm {
+  background: var(--calm);
+  border-color: var(--calm);
+  color: var(--bg-0);
+}

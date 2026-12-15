@@ -1,0 +1,107 @@
+import { app, BrowserWindow } from 'electron'
+import { join, resolve } from 'path'
+import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { APP_ID, APP_NAME } from '@shared/constants'
+import { IPC } from '@shared/ipc-contract'
+import type { AppState } from '@shared/domain/types'
+import { AppContext } from './context'
+import { registerIpc } from './ipc'
+import { applyAppSecurity } from './security'
+import { resolveIdentity } from './services/identity'
+
+// Solo en desarrollo (app sin empaquetar): simular varios usuarios en la misma PC (T018).
+// INDICADORES_USERDATA separa los ajustes locales; INDICADORES_USER / _MACHINE cambian la identidad.
+const DEV_OVERRIDES = !app.isPackaged
+if (DEV_OVERRIDES && process.env['INDICADORES_USERDATA']) {
+  app.setPath('userData', resolve(process.env['INDICADORES_USERDATA']))
+}
+
+// Interfaz en español de Perú en cualquier PC (FR-080): fechas día/mes/año en los campos de fecha.
+app.commandLine.appendSwitch('lang', 'es-PE')
+
+// La ventana nativa necesita colores literales. Deben coincidir con tokens.css (plan §9.9):
+// --bg-0 = #000000 (fondo, evita el destello blanco) · --text-2 = #a9aeab (botones de la barra)
+// --titlebar-h = 40px.
+const WINDOW_BG = '#000000'
+// Botones de Windows sin fondo propio: sobre la foto de bienvenida no aparece un rectángulo negro.
+const TITLEBAR_OVERLAY_BG = '#00000000'
+const TITLEBAR_SYMBOLS = '#f4f5f4' // --text-1: se lee sobre la foto y sobre negro
+const TITLEBAR_HEIGHT = 40
+
+/** Registro técnico: solo códigos y números, nunca nombres, teléfonos ni ID (FR-091). */
+function log(code: string, detail?: Record<string, number | string>): void {
+  console.warn(`[indicadores] ${code}`, detail ?? '')
+}
+
+function broadcast(state: AppState): void {
+  for (const win of BrowserWindow.getAllWindows()) win.webContents.send(IPC.state.changed, state)
+}
+
+function createWindow(title: string): void {
+  const win = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 1280,
+    minHeight: 800,
+    show: false,
+    title,
+    backgroundColor: WINDOW_BG,
+    autoHideMenuBar: true,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+      color: TITLEBAR_OVERLAY_BG,
+      symbolColor: TITLEBAR_SYMBOLS,
+      height: TITLEBAR_HEIGHT
+    },
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      spellcheck: false
+    }
+  })
+
+  // El título de la página no reemplaza al de la ventana (en desarrollo muestra quién es).
+  win.on('page-title-updated', (event) => event.preventDefault())
+
+  // Se muestra recién cuando el contenido está listo, ya maximizada (plan §9.9).
+  win.once('ready-to-show', () => {
+    win.maximize()
+    win.show()
+  })
+
+  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+    win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    win.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+app.whenReady().then(async () => {
+  electronApp.setAppUserModelId(APP_ID)
+  applyAppSecurity()
+
+  // F12 abre DevTools solo en desarrollo; Ctrl+R se ignora en producción.
+  app.on('browser-window-created', (_event, window) => optimizer.watchWindowShortcuts(window))
+
+  const identity = resolveIdentity({ allowDevOverrides: DEV_OVERRIDES })
+  const ctx = new AppContext({
+    identity,
+    appVersion: app.getVersion(),
+    localSettingsFile: join(app.getPath('userData'), 'local-settings.json'),
+    allowDevOverrides: DEV_OVERRIDES,
+    broadcast,
+    log
+  })
+  await ctx.init()
+  registerIpc(ctx)
+
+  app.on('before-quit', () => void ctx.stop())
+
+  createWindow(DEV_OVERRIDES ? `${APP_NAME} — ${identity.username}@${identity.machine}` : APP_NAME)
+})
+
+// Solo Windows (spec §11): al cerrar la última ventana, la app termina.
+app.on('window-all-closed', () => app.quit())

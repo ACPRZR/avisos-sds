@@ -1,0 +1,91 @@
+/*
+ * Vidrio (v0.5): tinte oscuro translúcido + desenfoque saturado de lo que hay detrás,
+ * borde de luz con gradiente, brillo especular arriba y sombra suave para despegarlo del fondo.
+ * Capas (de atrás hacia adelante): fondo desenfocado → tinte → ::before brillo → contenido → ::after borde.
+ */
+.bubble {
+  position: relative;
+  isolation: isolate;
+  width: var(--bubble-size);
+  height: var(--bubble-size);
+  border-radius: var(--r-full);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  text-align: center;
+  color: var(--text-1);
+  text-shadow: var(--glass-text-shadow);
+  background: var(--glass);
+  backdrop-filter: var(--glass-filter);
+  border: 0;
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+/* Brillo especular: la luz entra arriba a la izquierda. */
+.bubble::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-sheen);
+  pointer-events: none;
+}
+
+/* Borde de luz: un anillo con gradiente (más claro arriba) recortado con máscara. */
+.bubble::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--border-w);
+  background: var(--glass-rim);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+.interactive {
+  cursor: pointer;
+  font: inherit;
+  transition:
+    background var(--dur-ui) var(--ease-out-expo),
+    box-shadow var(--dur-ui) var(--ease-out-expo);
+}
+
+.interactive:hover {
+  background: var(--glass-strong);
+}
+
+/* Foco visible (FR-082) pero fino, como un aro de luz alrededor del vidrio. */
+.interactive:focus-visible {
+  outline: var(--border-w) solid color-mix(in oklab, var(--text-1) 70%, transparent);
+  outline-offset: var(--space-2);
+}
+
+.breathing {
+  animation: breathe 4s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.015);
+  }
+}
+
+:global([data-reduce-effects='true']) .breathing {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breathing {
+    animation: none;
+  }
+}

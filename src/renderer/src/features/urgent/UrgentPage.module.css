@@ -1,0 +1,92 @@
+.page {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-0);
+}
+
+.header,
+.side,
+.footer {
+  position: absolute;
+  z-index: 2;
+  transition: opacity var(--dur-ui) var(--ease-out-expo);
+}
+
+/* Con el Foco abierto, todo lo de la pila se aparta. */
+.focusOpen .header,
+.focusOpen .side,
+.focusOpen .footer {
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+.header {
+  top: var(--space-5);
+  left: 6vw;
+  pointer-events: none;
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--fs-title);
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: var(--text-1);
+}
+
+.title :global(.urgent-code) {
+  width: fit-content;
+}
+
+.subtitle {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--urgent-max);
+}
+
+/* Filtros a la derecha, como en la galería de referencia. */
+.side {
+  top: 32vh;
+  right: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-4);
+  min-width: 200px;
+}
+
+.note {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.footer {
+  left: 6vw;
+  right: var(--space-6);
+  bottom: var(--space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.progress {
+  flex: 1;
+}
+
+.calmCheck {
+  font-family: var(--font-display);
+  font-size: var(--fs-name);
+  color: var(--calm);
+}

@@ -1,0 +1,33 @@
+.group {
+  display: inline-flex;
+  padding: var(--space-1);
+  gap: var(--space-1);
+  border-radius: var(--r-full);
+  border: var(--border-w) solid var(--line-strong);
+}
+
+.option {
+  height: calc(var(--field-h) - 2 * var(--space-1));
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background var(--dur-ui) var(--ease-out-expo),
+    color var(--dur-ui);
+}
+
+.option:hover {
+  color: var(--text-1);
+}
+
+.active {
+  background: var(--fill-strong);
+  color: var(--text-1);
+}

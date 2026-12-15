@@ -1,0 +1,207 @@
+.page {
+  min-height: 100%;
+  padding: var(--space-6) var(--space-6) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--fs-name);
+  text-transform: uppercase;
+}
+
+/* Zona para soltar: un círculo, como todo lo interactivo (plan §9.2). */
+.drop {
+  align-self: center;
+  width: var(--bubble-size);
+  height: var(--bubble-size);
+  border-radius: var(--r-full);
+  border: var(--border-w) dashed var(--line-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--text-2);
+  transition:
+    background var(--dur-ui) var(--ease-out-expo),
+    border-color var(--dur-ui),
+    transform var(--dur-ui) var(--ease-out-expo);
+}
+
+.dragging {
+  background: var(--fill-strong);
+  border-color: var(--text-1);
+  transform: scale(1.03);
+}
+
+.dropTitle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-ui-lg);
+  color: var(--text-1);
+}
+
+.dropHint {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.preview[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.fileRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.fileName {
+  font-family: var(--font-mono);
+  font-size: var(--fs-data);
+  color: var(--text-1);
+}
+
+.cutoff {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.cutoff input {
+  height: var(--field-h);
+  padding: 0 var(--space-3);
+  border-radius: var(--r-full);
+  border: var(--border-w) solid var(--line-strong);
+  background: transparent;
+  color: var(--text-1);
+  color-scheme: dark;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.errors,
+.warnings {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-panel);
+  border: var(--border-w) solid var(--line-strong);
+  font-size: var(--fs-ui);
+}
+
+.errors {
+  border-color: var(--text-1);
+  color: var(--text-1);
+}
+
+.errors ul,
+.warnings {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+}
+
+.warnings {
+  color: var(--text-2);
+}
+
+.totals {
+  margin: 0;
+  font-size: var(--fs-ui-lg);
+  color: var(--text-2);
+}
+
+.totals strong {
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-ui);
+}
+
+.table th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: 400;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: var(--border-w) solid var(--line-strong);
+}
+
+.table td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: var(--border-w) solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.inactive td {
+  color: var(--text-3);
+}
+
+.note {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--text-2);
+}
+
+.details {
+  font-size: var(--fs-ui);
+  color: var(--text-2);
+}
+
+.details summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.error {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-data);
+  color: var(--text-1);
+}

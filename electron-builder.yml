@@ -1,0 +1,23 @@
+# Empaquetado (plan §14): instalador NSIS por usuario, sin pedir permisos de administrador.
+appId: pe.sds.indicadores
+productName: Indicadores
+directories:
+  buildResources: resources
+  output: dist
+# Solo el código compilado por electron-vite. Las dependencias de producción
+# (package.json → dependencies) las agrega electron-builder automáticamente.
+files:
+  - out/**
+  - package.json
+win:
+  target: nsis
+  icon: resources/icon.ico
+  executableName: Indicadores
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: Indicadores-Setup-${version}.exe
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+npmRebuild: false

@@ -1,0 +1,7 @@
+.counter {
+  font-family: var(--font-mono);
+  font-size: var(--fs-data);
+  letter-spacing: var(--tracking-label);
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}

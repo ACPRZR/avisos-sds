@@ -1,0 +1,155 @@
+import type { AppErrorCode } from './errors'
+import type { IndicatorSummary, SkippedGroup } from './domain/import'
+import type { ExcelMismatch } from './domain/indicators/types'
+import type { FocusData, FocusScope } from './domain/focus'
+import type { NoticePreview } from './domain/notice-compose'
+import type { AppState, Area, IndicatorId, Profile, ReportMeta } from './domain/types'
+
+/**
+ * Contrato IPC (T021, plan §8). Canales `dominio:acción`.
+ * Este archivo solo tiene constantes y tipos: lo importa el preload, que corre en sandbox
+ * y no puede cargar paquetes como zod. Los esquemas de validación viven en el main.
+ * Crece fase a fase.
+ */
+
+export const IPC = {
+  setup: {
+    status: 'setup:status',
+    chooseFolder: 'setup:chooseFolder',
+    createSpace: 'setup:createSpace',
+    joinSpace: 'setup:joinSpace'
+  },
+  state: {
+    get: 'state:get',
+    changed: 'state:changed'
+  },
+  profile: {
+    get: 'profile:get',
+    save: 'profile:save'
+  },
+  reports: {
+    pickAndPreview: 'reports:pickAndPreview',
+    previewPath: 'reports:previewPath',
+    recompute: 'reports:recompute',
+    publish: 'reports:publish',
+    discard: 'reports:discard'
+  },
+  focus: {
+    get: 'focus:get',
+    search: 'focus:search'
+  },
+  notices: {
+    preview: 'notices:preview',
+    send: 'notices:send',
+    void: 'notices:void'
+  },
+  contacts: {
+    update: 'contacts:update'
+  }
+} as const
+
+export type { NoticePreview }
+
+/** Resultado de enviar: el aviso ya quedó registrado; `opened` dice si WhatsApp se abrió. */
+export type NoticeSendResult = { noticeId: string; opened: boolean }
+
+export type NoticeSendInput = { fcpCode: string; templateId: string; message: string }
+
+/** Resultado de la búsqueda de participantes (Ctrl+K). */
+export type ParticipantHit = { participantId: string; fcpCode: string; indicators: IndicatorId[] }
+
+/** Vista previa de un reporte antes de publicarlo (US1-1). No incluye los pendientes (pesan mucho). */
+export type ImportPreview = {
+  previewId: string
+  fileName: string
+  /** Fecha de corte con la que se evaluaron las zonas (aaaa-mm-dd); editable. */
+  cutoffDate: string
+  summaries: IndicatorSummary[]
+  sheetsFound: string[]
+  sheetsMissing: string[]
+  errors: string[]
+  warnings: string[]
+  skippedByReason: SkippedGroup[]
+  mismatchSample: ExcelMismatch[]
+  unknownFcps: string[]
+  fcpCount: number
+  fcpsWithOutOfZone: number
+  totalOutOfZone: number
+  canPublish: boolean
+}
+
+export type IpcError = { code: AppErrorCode; message: string }
+export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: IpcError }
+
+export type SetupStatus = {
+  configured: boolean
+  dataFolder: string | null
+  /** Hay una carpeta guardada pero no se pudo abrir su espacio (movida, sin sincronizar…). */
+  needsJoin: boolean
+  appVersion: string
+}
+
+/** Resultado de elegir carpeta: la carpeta normalizada y si ya tiene un espacio de datos. */
+export type FolderChoice = { folder: string; hasSpace: boolean }
+
+export type ProfileInput = { displayName: string; areaFcpCodes: Area }
+
+export interface Api {
+  setup: {
+    status(): Promise<SetupStatus>
+    chooseFolder(): Promise<FolderChoice | null>
+    createSpace(folder: string, displayName: string): Promise<void>
+    joinSpace(folder: string, displayName: string): Promise<void>
+  }
+  state: {
+    get(): Promise<AppState>
+    /** Devuelve la función para desuscribirse. */
+    onChange(cb: (s: AppState) => void): () => void
+  }
+  profile: {
+    get(): Promise<Profile | null>
+    save(p: ProfileInput): Promise<void>
+  }
+  /** Solo admin (US1). */
+  reports: {
+    /** Abre el diálogo para elegir el .xlsx. `null` si se cancela. */
+    pickAndPreview(cutoffDate?: string): Promise<ImportPreview | null>
+    /** Archivo soltado sobre la ventana (ruta obtenida con `files.pathForFile`). */
+    previewPath(path: string, cutoffDate?: string): Promise<ImportPreview>
+    /** Recalcula con otra fecha de corte, sin volver a leer el archivo. */
+    recompute(previewId: string, cutoffDate: string): Promise<ImportPreview>
+    publish(previewId: string): Promise<ReportMeta>
+    discard(previewId: string): Promise<void>
+  }
+  /** Foco de una FCP (US10) y búsqueda global. Solo lectura, cualquier rol. */
+  focus: {
+    /** `scope`: FCP con las que se compara la "porción del área" (Mi área o todas). `null` si no existe. */
+    get(code: string, scope: FocusScope): Promise<FocusData | null>
+    search(query: string): Promise<ParticipantHit[]>
+  }
+  /** Avisos por WhatsApp (US3). Cualquier rol; anular solo el autor o un admin. */
+  notices: {
+    /** Mensaje armado con la plantilla, número normalizado y advertencia de aviso reciente. */
+    preview(
+      fcpCode: string,
+      opts?: { templateId?: string; participantIds?: string[] }
+    ): Promise<NoticePreview>
+    /** Registra el aviso (con la foto de atrasos) y DESPUÉS abre WhatsApp. */
+    send(input: NoticeSendInput): Promise<NoticeSendResult>
+    void(noticeId: string, reason: string): Promise<void>
+  }
+  contacts: {
+    update(fcpCode: string, contactName: string, phone: string): Promise<void>
+  }
+  /** Solo en el preload (no es IPC): ruta real de un archivo arrastrado. */
+  files: {
+    pathForFile(file: File): string
+  }
+}
+
+type Bridged<F> = F extends (...args: infer A) => Promise<infer R>
+  ? (...args: A) => Promise<IpcResult<R>>
+  : F
+
+/** Lo que expone el preload en `window.api`: igual que `Api`, pero sin lanzar errores (devuelve IpcResult). */
+export type BridgeApi = { [K in keyof Api]: { [M in keyof Api[K]]: Bridged<Api[K][M]> } }

@@ -1,0 +1,12 @@
+# Dependencias y compilados
+node_modules
+out
+dist
+.eslintcache
+*.log*
+.DS_Store
+
+# Datos reales: nunca al repositorio (plan §2.5). Los tests usan un Excel sintético generado al vuelo.
+*.xlsx
+*.xls
+*.jsonl

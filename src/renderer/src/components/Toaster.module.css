@@ -1,0 +1,36 @@
+.region {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.toast {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--r-full);
+  border: var(--border-w) solid var(--line-strong);
+  background: var(--bg-1);
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-data);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  animation: rise var(--dur-ui) var(--ease-out-expo);
+}
+
+.calm {
+  border-color: var(--calm);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}

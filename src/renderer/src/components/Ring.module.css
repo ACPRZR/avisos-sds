@@ -1,0 +1,41 @@
+.ring {
+  position: relative;
+  width: var(--ring-size);
+  height: var(--ring-size);
+}
+
+.ring svg {
+  width: 100%;
+  height: 100%;
+}
+
+.track {
+  fill: none;
+  stroke: var(--line);
+}
+
+.value {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-dasharray var(--dur-step) var(--ease-out-expo);
+}
+
+.urgent {
+  stroke: var(--urgent-max);
+}
+
+.calm {
+  stroke: var(--calm);
+}
+
+.neutral {
+  stroke: var(--text-1);
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}

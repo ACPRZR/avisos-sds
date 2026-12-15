@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Indicadores</title>
+    <!--
+      CSP estricta (plan §2.3). Todo es local: sin scripts, fuentes ni imágenes externas.
+      style-src 'unsafe-inline' es necesario porque Vite inyecta los estilos en desarrollo
+      y la intensidad de cada código se pasa como variable CSS (--i).
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
