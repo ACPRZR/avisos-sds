@@ -111,8 +111,39 @@
   }
 }
 
-/* Al entrar: el texto de la burbuja se desvanece en 150 ms (plan §9.4). */
+/*
+ * Al entrar (plan §9.4): la burbuja deja de respirar y se aprieta un poco (anticipación), su texto
+ * se desvanece en 150 ms y la foto se acerca despacio mientras la tinta negra la cubre (profundidad).
+ * Todo con transform/opacity: el compositor lo mueve sin repintar.
+ */
+.screen .leaving {
+  animation: none;
+  transform: scale(0.965);
+  transition: transform var(--dur-press) var(--ease-out-expo);
+}
+
 .leaving > * {
   opacity: 0;
   transition: opacity 150ms linear;
+}
+
+.entering .name {
+  animation: none;
+}
+
+.entering .photo {
+  transform: scale(1.06);
+  transition: transform calc(var(--dur-press) + var(--dur-reveal)) var(--ease-bloom);
+}
+
+:global([data-reduce-effects='true']) .screen .leaving,
+:global([data-reduce-effects='true']) .entering .photo {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen .leaving,
+  .entering .photo {
+    transform: none;
+  }
 }

@@ -15,6 +15,8 @@ export type AppErrorCode =
   | 'not_found'
   | 'invalid_json'
   | 'invalid_schema'
+  | 'database'
+  | 'conflict'
   | 'unexpected'
 
 export class AppError extends Error {

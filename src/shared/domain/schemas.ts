@@ -186,6 +186,29 @@ export const AppEventSchema = z.discriminatedUnion('type', [
   })
 ])
 
+// ── Conexión a la base avisos_sds (US11). Sin contraseña: la da pgpass.conf ──
+export const DbConnectionSchema = z.object({
+  host: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .regex(/^[A-Za-z0-9.\-:[\]]+$/),
+  port: z.number().int().min(1).max(65535),
+  database: z
+    .string()
+    .trim()
+    .min(1)
+    .max(63)
+    .regex(/^[A-Za-z0-9_-]+$/),
+  user: z
+    .string()
+    .trim()
+    .min(1)
+    .max(63)
+    .regex(/^[A-Za-z0-9_.-]+$/)
+})
+
 // ── userData/local-settings.json (no se comparte) ────────────────────────
 export const LocalSettingsSchema = z.object({
   v: z.literal(1).default(1),
@@ -196,5 +219,7 @@ export const LocalSettingsSchema = z.object({
   windowBounds: z
     .object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() })
     .nullable()
-    .default(null)
+    .default(null),
+  /** Solo en la PC del admin que lee la base (US11). */
+  database: DbConnectionSchema.nullable().default(null)
 })

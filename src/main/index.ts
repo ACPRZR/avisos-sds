@@ -8,6 +8,7 @@ import { AppContext } from './context'
 import { registerIpc } from './ipc'
 import { applyAppSecurity } from './security'
 import { resolveIdentity } from './services/identity'
+import { createLogger } from './services/logger'
 
 // Solo en desarrollo (app sin empaquetar): simular varios usuarios en la misma PC (T018).
 // INDICADORES_USERDATA separa los ajustes locales; INDICADORES_USER / _MACHINE cambian la identidad.
@@ -28,10 +29,14 @@ const TITLEBAR_OVERLAY_BG = '#00000000'
 const TITLEBAR_SYMBOLS = '#f4f5f4' // --text-1: se lee sobre la foto y sobre negro
 const TITLEBAR_HEIGHT = 40
 
-/** Registro técnico: solo códigos y números, nunca nombres, teléfonos ni ID (FR-091). */
-function log(code: string, detail?: Record<string, number | string>): void {
-  console.warn(`[indicadores] ${code}`, detail ?? '')
-}
+/** Registro técnico en userData/logs: solo códigos y valores seguros, nunca datos personales (FR-091, T073). */
+const log = createLogger(join(app.getPath('userData'), 'logs'), { echo: is.dev })
+
+// Un error no previsto en el main queda registrado (solo su tipo, nunca el mensaje: puede traer rutas o datos).
+process.on('uncaughtException', (e) => log('uncaught_exception', { name: e.name }))
+process.on('unhandledRejection', (e) =>
+  log('unhandled_rejection', { name: e instanceof Error ? e.name : typeof e })
+)
 
 function broadcast(state: AppState): void {
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send(IPC.state.changed, state)

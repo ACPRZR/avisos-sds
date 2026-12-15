@@ -1,0 +1,123 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: 400;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--fs-label);
+  color: var(--text-2);
+}
+
+.input,
+.textarea {
+  border: var(--border-w) solid var(--line-strong);
+  background: transparent;
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: var(--fs-ui);
+}
+
+.input {
+  height: var(--field-h);
+  padding: 0 var(--space-4);
+  border-radius: var(--r-full);
+}
+
+.textarea {
+  min-height: 6rem;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-panel);
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.input:focus-visible,
+.textarea:focus-visible {
+  outline: var(--focus-w) solid var(--text-1);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.bad {
+  margin: 0;
+  color: var(--urgent-max);
+}
+
+.history summary {
+  cursor: pointer;
+  color: var(--text-2);
+}
+
+.list {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-data);
+}
+
+.meta {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--text-3);
+}
+
+.note {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-panel);
+  background: var(--fill);
+  border: var(--border-w) solid var(--line);
+}
+
+.noteText {
+  margin: var(--space-1) 0 0;
+  white-space: pre-wrap;
+  color: var(--text-1);
+}

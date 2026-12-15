@@ -1,5 +1,12 @@
 import { compareEvents } from './event-order'
-import { buildNoticeViews, daysBetween, lastNoticeByFcp, resolveContacts } from './notices'
+import {
+  buildNoticeViews,
+  daysBetween,
+  displayNameOf,
+  lastNoticeByFcp,
+  resolveContacts
+} from './notices'
+import { compareReports, computeNoticeProgress } from './progress'
 import { isBelowMinVersion } from './version'
 import type {
   AppEvent,
@@ -7,7 +14,9 @@ import type {
   FcpDirectoryEntry,
   FcpSummary,
   Identity,
+  KnownUser,
   Manifest,
+  NoteView,
   Pending,
   Profile,
   ReportMeta,
@@ -38,6 +47,11 @@ export type BuildStateInput = {
   sync: { lastDataChangeAt: string | null; conflicts: string[]; skippedLines: number }
   /** Momento de la reconstrucción (ISO): para los días desde el último aviso. */
   now: string
+  /** Pendientes del reporte anterior (para el avance entre reportes, US4). */
+  previous?: { reportId: string; pendings: Pending[] } | null
+  /** Versión de templates.json y users.json (la de settings viene en `settings.rev`). */
+  revs?: { templates: number; users: number }
+  prefs?: { reduceEffects: boolean }
 }
 
 /**
@@ -58,7 +72,10 @@ export function summarizeFcps(directory: FcpDirectoryEntry[], pendings: Pending[
         outOfZone: {},
         total: 0,
         contact: null,
+        contactHistory: [],
+        notes: [],
         lastNotice: null,
+        progress: null,
         daysSinceNotice: null
       }
       byCode.set(code, s)
@@ -113,6 +130,38 @@ export function sortReports(reports: ReportMeta[]): ReportMeta[] {
   })
 }
 
+/** Notas por FCP (T059), de la más reciente a la más antigua; máximo 50 por FCP. */
+function notesByFcp(
+  events: AppEvent[],
+  nameOf: (username: string) => string
+): Map<string, NoteView[]> {
+  const out = new Map<string, NoteView[]>()
+  for (const e of [...events].sort((a, b) => compareEvents(b, a))) {
+    if (e.type !== 'note_added') continue
+    const list = out.get(e.fcpCode) ?? []
+    if (list.length < 50)
+      list.push({ id: e.id, at: e.at, by: e.by, byName: nameOf(e.by), text: e.text })
+    out.set(e.fcpCode, list)
+  }
+  return out
+}
+
+/** Personas que aparecen en users.json o en los eventos, con su última actividad (US8). */
+function knownUsers(
+  events: AppEvent[],
+  users: UserEntry[],
+  nameOf: (username: string) => string
+): KnownUser[] {
+  const last = new Map<string, string | null>(users.map((u) => [u.username, null]))
+  for (const e of events) {
+    const prev = last.get(e.by)
+    if (!prev || Date.parse(e.at) > Date.parse(prev)) last.set(e.by, e.at)
+  }
+  return [...last]
+    .map(([username, lastSeenAt]) => ({ username, displayName: nameOf(username), lastSeenAt }))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName))
+}
+
 export function buildState(input: BuildStateInput): AppState {
   const { identity, users } = input
   const profile = resolveProfile(input.events, identity.username)
@@ -120,8 +169,16 @@ export function buildState(input: BuildStateInput): AppState {
   const reports = sortReports(input.reports)
   const roleOf = (username: string): Role => resolveRole(users, username)
 
+  const names = profileNames(input.events)
+  const nameOf = (username: string): string => names.get(username) ?? displayNameOf(users, username)
+
   // Avisos (T046): incluye los anulados; el último aviso de cada FCP no cuenta los anulados.
-  const notices = buildNoticeViews(input.events, users, roleOf, profileNames(input.events))
+  const notices = buildNoticeViews(input.events, users, roleOf, names)
+  // Avance (T061): la foto completa está en el evento; se compara con el reporte actual.
+  const photos = new Map<string, Extract<AppEvent, { type: 'notice_sent' }>['photo']>()
+  for (const e of input.events) if (e.type === 'notice_sent') photos.set(e.id, e.photo)
+  const later = reports[0] ? { reportId: reports[0].id, pendings: input.pendings } : null
+  const notes = notesByFcp(input.events, nameOf)
   const lastNotices = lastNoticeByFcp(notices)
   const contacts = resolveContacts(input.events)
   const fcps = summarizeFcps(input.fcpDirectory, input.pendings).map((f): FcpSummary => {
@@ -129,7 +186,16 @@ export function buildState(input: BuildStateInput): AppState {
     return {
       ...f,
       contact: contacts.get(f.code)?.current ?? null,
+      contactHistory: (contacts.get(f.code)?.history ?? []).slice(0, 10),
+      notes: notes.get(f.code) ?? [],
       lastNotice: last ? { id: last.id, at: last.at, by: last.by, byName: last.byName } : null,
+      progress:
+        last && photos.has(last.id)
+          ? computeNoticeProgress(
+              { id: last.id, fcpCode: f.code, photo: photos.get(last.id)! },
+              later
+            )
+          : null,
       // Los relojes de las PCs difieren: un aviso "del futuro" cuenta como de hoy.
       daysSinceNotice: last ? Math.max(0, daysBetween(last.at, input.now)) : null
     }
@@ -161,6 +227,17 @@ export function buildState(input: BuildStateInput): AppState {
     fcpDirectory: input.fcpDirectory,
     fcps,
     notices,
+    progress:
+      input.previous && later && input.previous.reportId !== later.reportId
+        ? compareReports(input.previous, later)
+        : null,
+    revs: {
+      settings: input.settings.rev,
+      templates: input.revs?.templates ?? 1,
+      users: input.revs?.users ?? 1
+    },
+    knownUsers: knownUsers(input.events, users, nameOf),
+    prefs: input.prefs ?? { reduceEffects: false },
     settings: input.settings,
     templates: input.templates,
     users

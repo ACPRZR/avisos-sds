@@ -3,17 +3,26 @@ import { useNavigate } from 'react-router-dom'
 import { FileSpreadsheet, Upload, X } from 'lucide-react'
 import type { ImportPreview } from '@shared/ipc-contract'
 import { INDICATOR_LABELS } from '@shared/domain/indicator-ids'
+import { Pill } from '@renderer/components/Pill'
 import { PillButton } from '@renderer/components/PillButton'
 import { api, errorMessage } from '@renderer/lib/api'
 import { cx } from '@renderer/lib/cx'
 import { formatNumber } from '@renderer/lib/format'
 import { toast } from '@renderer/store/toast-store'
+import { DatabaseSource } from './DatabaseSource'
 import styles from './ImportPage.module.css'
 
 /**
  * Cargar reporte (T033, US1): soltar o elegir el Excel → vista previa (conteos, hojas faltantes,
  * descartes, diferencias con el Excel) → fecha de corte editable → Publicar. Solo admin.
+ * US11: el mismo flujo con un corte de la base avisos_sds ("Base de datos").
  */
+
+type Source = 'excel' | 'database'
+const SOURCES: { value: Source; label: string }[] = [
+  { value: 'excel', label: 'Archivo Excel' },
+  { value: 'database', label: 'Base de datos' }
+]
 
 const STATUS_NOTE: Record<string, string> = {
   missing_sheet: 'Falta la hoja',
@@ -27,6 +36,7 @@ export function ImportPage(): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [source, setSource] = useState<Source>('excel')
   const previewIdRef = useRef<string | null>(null)
 
   // Si se sale de la pantalla sin publicar, se libera la vista previa (tiene el Excel en memoria).
@@ -98,11 +108,25 @@ export function ImportPage(): React.JSX.Element {
       onDrop={(e) => e.preventDefault()}
     >
       <header className={styles.header}>
-        <p className={styles.label}>Admin · Reporte_Indicadores</p>
+        <p className={styles.label}>
+          Admin · {source === 'database' ? 'Base de datos avisos_sds' : 'Reporte_Indicadores'}
+        </p>
         <h1 className={styles.title}>Cargar reporte</h1>
+        {!preview && (
+          <Pill<Source>
+            label="Origen del reporte"
+            options={SOURCES}
+            value={source}
+            onChange={setSource}
+          />
+        )}
       </header>
 
-      {!preview && (
+      {!preview && source === 'database' && (
+        <DatabaseSource busy={busy} run={run} onPreview={setPreview} />
+      )}
+
+      {!preview && source === 'excel' && (
         <div
           className={cx(styles.drop, dragging && styles.dragging)}
           onDragOver={(e) => {

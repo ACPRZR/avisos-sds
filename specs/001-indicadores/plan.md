@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.5 (vidrio y letras rojas inspirados en Glassy Music; nueva foto de bienvenida) |
+| Versión | 0.6 (lectura de la base `avisos_sds`: `DatabaseReportSource`) |
 | Fecha | 2026-12-14 |
-| Basado en | `spec.md` v0.4 |
+| Basado en | `spec.md` v0.6 |
 | Lo ejecuta | Claude Code, siguiendo `tasks.md` |
 
 > **Cómo leer este documento.** `spec.md` dice **qué** se construye; este archivo dice **cómo**: tecnología, arquitectura, formato de los datos y sistema de diseño. Cada decisión trae su **por qué** y las alternativas descartadas, para que se pueda revisar más adelante.
@@ -23,6 +23,7 @@
 | Estilos | CSS Modules + **tokens de diseño en variables CSS** (`tokens.css`) |
 | Animación y gráficos | Sin librería de gráficos: la pila 3D usa CSS (`perspective`, `transition`), la burbuja usa `clip-path: circle()` con Web Animations API y los anillos de avance son SVG propio |
 | Lectura de Excel | **SheetJS**, instalado desde el tarball oficial de `cdn.sheetjs.com` y guardado en `vendor/` |
+| Lectura de la base | **pg** (node-postgres), solo en el proceso main y solo en la PC del admin. Sin contraseña en la app: `pg` la toma de `pgpass.conf` (`%APPDATA%\postgresql\pgpass.conf`). Conexiones cortas, una por operación |
 | Validación de datos | zod (archivos compartidos y mensajes IPC) |
 | Vigilancia de la carpeta | chokidar + revisión periódica cada 60 s |
 | Iconos | lucide-react |
@@ -95,7 +96,13 @@ interface ReportSource {
 ```
 
 - v1: `ExcelReportSource` (SheetJS, §7).
-- Después: `DatabaseReportSource`, que devuelve el mismo `RawReport`.
+- v0.6: `DatabaseReportSource` (US11), que devuelve el mismo `RawReport`:
+  - Un `SELECT` por hoja sobre el corte elegido; la función pura `rawReportFromDatabase` (`domain/indicators/database-sheets.ts`) arma las hojas con **los mismos nombres y encabezados del Excel** (`SHEETS`, `COL`). Así el dominio no cambia.
+  - `Lista (no borrar)` ← `org.fcp` + `pf_assignment` + `staff_member` (PF, Manager PF, SDS) + zona.
+  - Hechos ← `not_writing`, `letter` (por `category`: `presentacion` / `relacional`) + `letter_type` (tipos unidos con `;`), `update_review`, `gift`; la FCP de cada fila sale de `participant.fcp_code` (en regalos, de `gift.fcp_code`).
+  - Fechas → número de serie de Excel (como las lee el dominio). "Días Abierto" = fecha de corte − `opened_on` (la inversa de la carga).
+  - No hay columna `Indicador` (fórmula del Excel): la comparación con el Excel se omite. Tampoco hay nombres (no están en el esquema).
+  - Errores de conexión con mensaje en español (servidor apagado, contraseña de `pgpass.conf` vencida, base o tabla inexistente).
 - Todo lo que viene después (reglas de zona, snapshot, urgencia, pantallas) no sabe de dónde salieron los datos.
 
 ---
@@ -149,7 +156,7 @@ interface ReportSource {
 
 ### 4.4 Datos locales de cada PC
 `app.getPath('userData')/local-settings.json` (no se comparte):
-`{ dataFolder, displayName, reduceEffects, lastSeenReportId, windowBounds }`
+`{ dataFolder, displayName, reduceEffects, lastSeenReportId, windowBounds, database }` — `database` = `{ host, port, database, user } | null` (sin contraseña; solo en la PC del admin, US11).
 
 ---
 
@@ -344,6 +351,10 @@ interface Api {
   reports: {                                            // admin
     pickAndPreview(): Promise<ImportPreview | null>;
     publish(previewId: string): Promise<ReportMeta>;
+    // US11 (admin): leer el reporte desde la base avisos_sds
+    dbStatus(): Promise<DbStatus>;                       // conexión configurada, ¿responde?, cortes disponibles
+    dbConfigure(c: DbConnection): Promise<DbStatus>;     // guarda { host, port, database, user } y prueba
+    previewDatabase(cutoffId: number, cutoffDate?: string): Promise<ImportPreview>;
   };
   notices: {
     preview(fcpCode: string, templateId?: string): Promise<NoticePreview>;
@@ -396,7 +407,7 @@ No se usan nombres, logos, textos ni pantallas exactas de las referencias. Glass
   --bg-1: #0b0c0d;                 /* superficies sólidas, pantallas secundarias */
   --line: rgba(255,255,255,0.10);
   --line-strong: rgba(255,255,255,0.18);
-  --text-1: #f4f5f4;  --text-2: #a9aeab;  --text-3: #6f7471;
+  --text-1: #f4f5f4;  --text-2: #a9aeab;  --text-3: #7c817e; (AA: 5,3:1 sobre negro; antes #6f7471 daba 4,4:1)
 
   /* Rojo de urgencia: la intensidad (0–1) mezcla entre mínimo y máximo */
   --urgent-max: #ff2a1f;           /* contraste 5,6:1 sobre negro */

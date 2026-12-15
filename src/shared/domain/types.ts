@@ -1,4 +1,5 @@
 import type { Contact, NoticeView } from './notices'
+import type { NoticeProgress, ReportProgress } from './progress'
 import type { z } from 'zod'
 import type * as S from './schemas'
 
@@ -30,6 +31,14 @@ export type Identity = { username: string; machine: string }
 /** "Mi área": lista de códigos, todas, o [] = "elegir después". */
 export type Area = string[] | 'all'
 export type { Contact, NoticeView } from './notices'
+export type { NoticeProgress, ReportProgress } from './progress'
+
+/** Nota de seguimiento de una FCP (US5). */
+export type NoteView = { id: string; at: string; by: string; byName: string; text: string }
+
+/** Persona vista en los eventos o en users.json (para el editor de usuarios, US8). */
+export type KnownUser = { username: string; displayName: string; lastSeenAt: string | null }
+
 export type Profile = { displayName: string; areaFcpCodes: Area }
 
 /** FCP disponibles para elegir "Mi área" (código, PF, SDS, Zona del maestro). */
@@ -48,6 +57,12 @@ export type FcpSummary = {
   contact: Contact | null
   /** Último aviso no anulado. */
   lastNotice: { id: string; at: string; by: string; byName: string } | null
+  /** Avance del último aviso frente al reporte actual (US4). */
+  progress: NoticeProgress | null
+  /** Cambios de contacto, del más reciente al más antiguo (máx. 10). */
+  contactHistory: Contact[]
+  /** Notas de seguimiento, de la más reciente a la más antigua (máx. 50). */
+  notes: NoteView[]
   daysSinceNotice: number | null
 }
 
@@ -70,6 +85,13 @@ export type AppState = {
   fcps: FcpSummary[]
   /** Todos los avisos, del más reciente al más antiguo (los anulados van marcados). */
   notices: NoticeView[]
+  /** Avance entre el reporte anterior y el actual (US4); null si hay menos de 2 reportes. */
+  progress: ReportProgress | null
+  /** Versión de cada archivo de configuración: al guardar se compara para no pisar cambios (US8). */
+  revs: { settings: number; templates: number; users: number }
+  knownUsers: KnownUser[]
+  /** Ajustes de esta PC que la interfaz necesita. */
+  prefs: { reduceEffects: boolean }
   settings: Settings
   templates: Template[]
   users: UserEntry[]

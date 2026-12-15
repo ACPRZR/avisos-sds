@@ -15,9 +15,14 @@ export function timeAgo(iso: string | null, now: number = Date.now()): string {
   return relative.format(-Math.round(hours / 24), 'day')
 }
 
-/** "10 DIC" para etiquetas en mono. */
+/**
+ * "10 DIC" para etiquetas en mono. Acepta una fecha ISO completa o solo el día ("2026-12-21",
+ * como la fecha de corte): ese caso se lee como día LOCAL, porque "2026-12-21" a secas es medianoche
+ * UTC y en Perú (UTC−5) caería en el día anterior.
+ */
 export function shortDay(iso: string): string {
-  return dayMonth.format(new Date(iso)).replace('.', '').toUpperCase()
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00`) : new Date(iso)
+  return dayMonth.format(date).replace('.', '').toUpperCase()
 }
 
 /** Iniciales para el círculo del usuario: "María López" → "ML". */

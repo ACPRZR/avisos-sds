@@ -5,8 +5,11 @@ import { is } from '@electron-toolkit/utils'
 import type { z } from 'zod'
 import type { AppContext } from '../context'
 import { createHandler, type HandlerEvent, type HandlerOptions } from './handler'
+import { registerConfig } from './config'
 import { registerContacts } from './contacts'
+import { registerExports } from './exports'
 import { registerFocus } from './focus'
+import { registerNotes } from './notes'
 import { registerNotices } from './notices'
 import { registerProfile } from './profile'
 import { registerReports } from './reports'
@@ -54,4 +57,7 @@ export function registerIpc(ctx: AppContext): void {
   registerFocus(ctx, register)
   registerNotices(ctx, register)
   registerContacts(ctx, register)
+  registerNotes(ctx, register)
+  registerConfig(ctx, register)
+  registerExports(ctx, register)
 }

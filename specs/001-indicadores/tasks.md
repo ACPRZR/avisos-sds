@@ -190,28 +190,36 @@
 
 ## Fase 7 — US5 Contactos y notas (P2)
 
-- [ ] T056 [P] [US5] `resolveContacts` (gana el más reciente; desempate por `id`) + historial + pruebas — `build-state.ts`
-- [ ] T057 [US5] Editor de contacto en la ficha de contacto del Foco: validación, número normalizado en vivo e historial de cambios — `features/focus/`
+- [x] T056 [P] [US5] `resolveContacts` (gana el más reciente; desempate por `id`) + historial + pruebas — `build-state.ts`
+  - *Nota:* la lógica está en `domain/notices.ts` (Fase 5); `buildState` ahora entrega también el historial (máx. 10 por FCP).
+- [x] T057 [US5] Editor de contacto en la ficha de contacto del Foco: validación, número normalizado en vivo e historial de cambios — `features/focus/`
+  - *Nota:* panel lateral "contacto y notas" en el Foco (lápiz de la ficha de contacto o botón Notas). Verificado en la app.
 - [ ] T058 [US5] Importar el respaldo JSON de la v1 (mapeo según H03), sin repetir gracias a `legacy_imported.sourceHash` — `src/main/ipc/legacy.ts`, `features/settings/`
-- [ ] T059 [US5] Notas: handler `notes.add` + interfaz en el Foco — `src/main/ipc/notes.ts`, `features/focus/`
+  - *Bloqueada por H03:* falta un archivo de respaldo de la v1 para conocer su formato.
+- [x] T059 [US5] Notas: handler `notes.add` + interfaz en el Foco — `src/main/ipc/notes.ts`, `features/focus/`
 
 ---
 
 ## Fase 8 — US4 Avance (P2)
 
-- [ ] T060 [P] [US4] `computeNoticeProgress` + pruebas (resueltos por clave, pendientes a nivel FCP por cantidad, anulados excluidos, "esperando próximo reporte") — `src/shared/domain/progress.ts`
-- [ ] T061 [US4] `buildState`: avance por FCP y por cada par de reportes — `build-state.ts`
-- [ ] T062 [US4] Pantalla de avance: % global, por indicador y lista "sin mejora después del aviso" — `features/progress/`
-- [ ] T063 [US4] Avance en la ficha de avance del Foco, con anillos (`Ring`) — `features/focus/`
+- [x] T060 [P] [US4] `computeNoticeProgress` + pruebas (resueltos por clave, pendientes a nivel FCP por cantidad, anulados excluidos, "esperando próximo reporte") — `src/shared/domain/progress.ts`
+  - *Nota:* `domain/progress.ts`; pruebas en `tests/domain/progress.test.ts`.
+- [x] T061 [US4] `buildState`: avance por FCP y por cada par de reportes — `build-state.ts`
+  - *Nota:* el estado carga también el snapshot del reporte anterior para el avance entre reportes.
+- [x] T062 [US4] Pantalla de avance: % global, por indicador y lista "sin mejora después del aviso" — `features/progress/`
+  - *Nota:* verificado con un 2.º reporte sintético: "Reporte 14 DIC → 21 DIC", por indicador y lista "sin mejora". Corregido de paso: las fechas de corte sin hora se mostraban un día antes (zona horaria).
+- [x] T063 [US4] Avance en la ficha de avance del Foco, con anillos (`Ring`) — `features/focus/`
 
 ---
 
 ## Fase 9 — US8 Configuración (P2)
 
-- [ ] T064 [US8] Handlers `config.*` con control de `rev` (si cambió, no sobrescribe y pide recargar) + pruebas — `src/main/ipc/config.ts`
-- [ ] T065 [US8] Editor de plantillas con vista previa usando un FCP real y la lista de variables — `features/settings/templates`
-- [ ] T066 [US8] Editor de usuarios: usuarios detectados en `events/`, promover o quitar admin (no se puede quitar el último admin) — `features/settings/users`
-- [ ] T067 [US8] Zonas por indicador, pesos del puntaje de urgencia y días de advertencia; ajustes locales ("Reducir efectos", "Modo carpeta de red"); Mi perfil (nombre y Mi área); Acerca de (versión) — `features/settings/`
+- [x] T064 [US8] Handlers `config.*` con control de `rev` (si cambió, no sobrescribe y pide recargar) + pruebas — `src/main/ipc/config.ts`
+  - *Nota:* pruebas en `tests/main/config-ipc.test.ts` (rev distinta → no sobrescribe; siempre un admin activo; una sola plantilla por defecto).
+- [x] T065 [US8] Editor de plantillas con vista previa usando un FCP real y la lista de variables — `features/settings/templates`
+- [x] T066 [US8] Editor de usuarios: usuarios detectados en `events/`, promover o quitar admin (no se puede quitar el último admin) — `features/settings/users`
+- [x] T067 [US8] Zonas por indicador, pesos del puntaje de urgencia y días de advertencia; ajustes locales ("Reducir efectos", "Modo carpeta de red"); Mi perfil (nombre y Mi área); Acerca de (versión) — `features/settings/`
+  - *Nota:* "Reducir efectos" ya funciona (antes no estaba conectado). "Modo carpeta de red" queda para la Fase 6 (T052).
 
 ---
 
@@ -223,13 +231,40 @@ La US7 (mapa y matriz) se retiró porque la app no es un BI.
 
 ## Fase 11 — US9 Exportar y pulido final (P3)
 
-- [ ] T070 [US9] Exportar pendientes filtrados y avance a `.xlsx` (diálogo para guardar) — `src/main/ipc/exports.ts`
-- [ ] T071 Revisión de accesibilidad: foco, contraste AA, navegación completa con teclado — todo el renderer
-- [ ] T072 Rendimiento: fixture de 10 000 filas publicado en < 10 s (SC-001), límite de superficies con desenfoque, memorizar listas grandes — `report-importer.ts`, componentes
-- [ ] T073 Manejo de errores: mensajes amables en español y log técnico en `userData/logs` sin datos personales — `src/main/`
+- [x] T070 [US9] Exportar pendientes filtrados y avance a `.xlsx` (diálogo para guardar) — `src/main/ipc/exports.ts`
+  - *Nota:* botón "Exportar a Excel" en Casos urgentes: exporta lo que se ve (área + filtro). Hojas "Pendientes" (sin nombres) y "Avance". Filas puras en `domain/export-rows.ts` con pruebas.
+- [x] T071 Revisión de accesibilidad: foco, contraste AA, navegación completa con teclado — todo el renderer
+  - *Nota:* 0 controles sin nombre en 8 pantallas; `--text-3` subió a #7c817e por contraste AA. Ver `qa.md`.
+- [x] T072 Rendimiento: fixture de 10 000 filas publicado en < 10 s (SC-001), límite de superficies con desenfoque, memorizar listas grandes — `report-importer.ts`, componentes
+  - *Nota:* reporte real de 32.822 filas: 1,5 s desde Excel, 0,6 s desde la base (SC-001 < 10 s). La animación de entrada ya es compuesta (solo transform/opacity).
+- [x] T073 Manejo de errores: mensajes amables en español y log técnico en `userData/logs` sin datos personales — `src/main/`
+  - *Nota:* `services/logger.ts`: un archivo por mes en `userData/logs`, 6 meses; filtro que omite textos con espacios o 7+ dígitos. También errores no previstos del main (solo el tipo).
 - [ ] T074 [P] Prueba de humo con Playwright `_electron` (opcional) — `tests/e2e/`
+  - *No se hizo (opcional):* agregaría Playwright como dependencia. Las verificaciones de cada fase se hicieron con scripts por DevTools Protocol sobre la app real.
 - [ ] T075 Generar el instalador, probarlo en un Windows limpio y escribir una guía de uso de 1 página — `docs/guia-usuario.md`
-- [ ] T076 Verificar SC-001 a SC-007 y anotar los resultados — `specs/001-indicadores/qa.md`
+  - *Parcial:* instalador generado y guía en `docs/guia-usuario.md`. Falta probar la instalación en un Windows limpio.
+- [x] T076 Verificar SC-001 a SC-007 y anotar los resultados — `specs/001-indicadores/qa.md`
+  - *Nota:* resultados en `specs/001-indicadores/qa.md` (SC-003, SC-004 y SC-006 necesitan uso real o la Fase 6).
+
+---
+
+## Fase 12 — US11 Reporte desde la base de datos (P1)
+
+- [x] T077 Spec v0.6 (US11, FR-007–FR-010, SC-009, Q18 resuelta), plan §1, §3.2, §4.4 y §8, y esta fase
+- [x] T078 [P] [US11] `rawReportFromDatabase` (puro): filas de la base → `RawReport` con las hojas y encabezados del Excel; fechas → serie de Excel; "Días Abierto" = corte − `opened_on` + pruebas (incluida la paridad con el fixture) — `src/shared/domain/indicators/database-sheets.ts`
+  - *Nota:* la prueba de paridad pasa el Excel sintético por las dos rutas (Excel y "como si viniera de la base") y exige los mismos pendientes.
+- [x] T079 [US11] `DatabaseReportSource` + conexión con `pg` (contraseña por `pgpass.conf`, errores en español) — `src/main/services/database.ts`
+  - *Nota:* una transacción de solo lectura por corte; errores en español (contraseña de pgpass vencida, servidor apagado, base o tablas inexistentes, permisos).
+- [x] T080 [US11] `ReportImporter.previewRaw` + handlers `reports.dbStatus`, `dbConfigure`, `previewDatabase` (solo admin) + ajuste local `database` — `report-importer.ts`, `ipc/reports.ts`, `schemas.ts`
+- [x] T081 [US11] Cargar reporte → "Archivo Excel / Base de datos": conexión, lista de cortes, vista previa y publicar — `features/import/`
+  - *Nota:* verificado en la app: selector, formulario con valores por defecto y mensaje de error de contraseña. Falta verlo con la conexión funcionando (necesita pgpass.conf al día).
+- [x] T082 [US11] Prueba opcional con la base real (`INDICADORES_DB=1`): el corte del 14-dic da 14.563 y los mismos conteos por indicador que el Excel — `tests/real/database-parity.test.ts`
+  - *Nota (15-dic):* pasa contra la base real: mismos conteos por indicador que el Excel, 14.563 en total. `pg` avisa que su soporte de pgpass se retira en pg@9: cuando se actualice, pasar la contraseña con una función que lea pgpass (sigue sin guardarse en la app).
+- [x] T083 [US11] Documentar en `CLAUDE.md` las herramientas de la base: `npm run db:csv`, `db/crear_base.sql`, `db/reglas_indicadores.sql`, `db/cargar_corte.sql`
+
+**✅ Checkpoint 12:** el admin publica desde la base el corte del 14-dic y la pila muestra lo mismo que con el Excel (14.563 fuera de zona).
+
+> **Resultado (15-dic):** en la app (admin), Cargar reporte → Base de datos → corte del 14-dic → vista previa: **14.563 casos fuera de zona en 272 FCP**, 293 FCP, los 6 indicadores iguales al Excel, 0 descartes. Publicar queda para el espacio de datos real del usuario.
 
 ---
 

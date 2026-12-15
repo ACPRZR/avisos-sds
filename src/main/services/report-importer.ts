@@ -87,11 +87,24 @@ export class ReportImporter {
       throw unreadable
     }
 
+    return this.previewRaw(raw, basename(path), settings, cutoffDate)
+  }
+
+  /**
+   * Vista previa de un `RawReport` ya armado: lo usa el Excel (arriba) y la base (US11).
+   * `label` queda como "archivo de origen" del reporte publicado.
+   */
+  previewRaw(
+    raw: RawReport,
+    label: string,
+    settings: ImportSettings,
+    cutoffDate?: string
+  ): ImportPreview {
     const cutoffDay = parseCutoff(cutoffDate)
     const previewId = newId()
     this.keep(previewId, {
       raw,
-      fileName: basename(path),
+      fileName: label,
       cutoffDay,
       computation: runImport(raw, { cutoffDay, settings })
     })

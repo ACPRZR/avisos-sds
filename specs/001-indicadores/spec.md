@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.5 (vidrio y brillo rojo inspirados en Glassy Music; nueva foto de bienvenida) |
+| Versión | 0.6 (la base de datos `avisos_sds` como segunda fuente del reporte — US11) |
 | Fecha | 2026-12-14 |
 | Estado | Borrador: hay preguntas abiertas marcadas con `[POR CONFIRMAR]` |
 | Reemplaza a | App HTML offline v1 (archivo único con SheetJS) |
@@ -82,6 +82,16 @@ Cada historia se puede probar sola, sin depender de las siguientes.
 2. **Dado** que la vista previa es correcta, **cuando** presiono "Publicar reporte", **entonces** el reporte queda guardado en el espacio de datos y todos los usuarios lo ven como reporte actual.
 3. **Dado** que falta una hoja obligatoria o una columna clave, **cuando** cargo el archivo, **entonces** la app explica qué falta y no permite publicar.
 4. **Dado** que soy gestor, **entonces** no veo la opción de cargar reportes.
+
+### US11 — Cargar el reporte desde la base de datos (P1, admin)
+*Como admin, quiero publicar el reporte desde la base de datos `avisos_sds` en vez del Excel, para trabajar con tablas relacionales y dejar de depender del archivo.*
+
+**Escenarios de aceptación**
+1. **Dado** que soy admin y la base tiene cortes cargados, **cuando** elijo "Desde la base de datos" en Cargar reporte, **entonces** veo la lista de cortes con su fecha, la hora de carga y las filas cargadas y rechazadas.
+2. **Dado** que elijo un corte, **entonces** veo la misma vista previa que con el Excel y lo publico igual (US1-2).
+3. **Dado** el corte del 14-dic-2026, **entonces** los conteos fuera de zona son los mismos que con el Excel de ese día (14.563).
+4. **Dado** que la base no responde o la contraseña no es válida, **entonces** la app explica qué pasa y cómo arreglarlo, y la carga desde Excel sigue disponible.
+5. **Dado** que soy gestor, **entonces** no veo esta opción y mi PC nunca se conecta a la base.
 
 ### US0 — Bienvenida y configuración personal (P1)
 *Como usuario, quiero que la app me reciba por mi nombre y me lleve directo a lo urgente de mi área.*
@@ -182,6 +192,10 @@ Se retira porque la app no es un BI. La pantalla de Casos urgentes (US2) cumple 
 - **FR-004** Antes de publicar se muestra una vista previa con conteos por indicador, filas descartadas y su motivo.
 - **FR-005** Cada reporte publicado se conserva (no se sobrescribe); el más reciente es el "reporte actual".
 - **FR-006** Al publicar se guarda quién lo cargó, cuándo y el nombre del archivo de origen.
+- **FR-007** Además del Excel, el admin puede cargar el reporte desde la base PostgreSQL `avisos_sds` (esquemas `org` e `indicators`, diseñados por el usuario; `db/crear_base.sql`), eligiendo un corte de `indicators.cutoff`.
+- **FR-008** Solo la app del admin se conecta a la base. Lo que se publica es el mismo reporte de siempre en la carpeta compartida: los gestores no necesitan acceso a la base y la app sigue funcionando sin conexión.
+- **FR-009** La app no guarda la contraseña de la base: usa el archivo estándar de PostgreSQL `pgpass.conf` de esa PC. En la app solo se configuran servidor, puerto, base y usuario, por PC.
+- **FR-010** Las reglas de zona son las mismas para las dos fuentes (las de la app, §6.1), evaluadas con la fecha del corte. La base no guarda nombres de participantes: se identifican por su ID.
 
 ### Indicadores
 - **FR-010** La v1 calcula los 6 indicadores de la sección 6.
@@ -399,13 +413,14 @@ Según el reporte del {fecha_reporte}, el FCP {fcp} tiene {total} pendientes:
 - **SC-006** Un usuario nuevo envía su primer aviso sin capacitación, en menos de 5 minutos.
 - **SC-007** Tras publicar el segundo reporte, el avance por FCP está visible sin pasos extra.
 - **SC-008** Desde abrir la app, la FCP más urgente del área está a la vista en menos de 2 s, incluida la transición de la burbuja.
+- **SC-009** Publicar desde la base el corte del 14-dic-2026 da los mismos conteos por indicador que el Excel de ese día (14.563 fuera de zona).
 
 ---
 
 ## 11. Fuera de alcance (v1)
 
 - Tableros tipo BI: mapas, matrices o gráficos de barras en la pantalla principal.
-- **Base de datos propia** (siguiente etapa): reemplazará la carga del Excel. La v1 deja la fuente de datos aislada detrás de una interfaz (`plan.md` §3.2) para que el cambio no toque las pantallas.
+- **Base de datos (parte que sigue fuera):** que los gestores se conecten a la base, guardar los avisos y contactos en la base y automatizar la carga diaria desde Salesforce y Tableau. La lectura de la base por el admin sí está en alcance (US11).
 - Envío automático de WhatsApp (API Business o automatizar WhatsApp Web).
 - Versión móvil, macOS o Linux.
 - Inicio de sesión con contraseña o servidor propio.
@@ -421,7 +436,7 @@ Según el reporte del {fecha_reporte}, el FCP {fcp} tiene {total} pendientes:
 - Un celular por FCP; código de país por defecto **51** (Perú).
 - Volumen: hasta ~10 000 filas por reporte y ~300 FCP. `[POR CONFIRMAR]`
 - WhatsApp Desktop o WhatsApp Web disponible en cada PC.
-- Hoy la fuente de datos es el Excel Reporte_Indicadores; más adelante será una base de datos propia (Q18).
+- La fuente de datos es el Excel Reporte_Indicadores o la base `avisos_sds` (PostgreSQL 18 en la PC del admin), que el admin alimenta con `npm run db:csv` y `db/cargar_corte.sql` (Q18).
 
 ---
 
@@ -446,7 +461,7 @@ Según el reporte del {fecha_reporte}, el FCP {fcp} tiene {total} pendientes:
 | Q15 | El 93 % de las FCP tiene algo fuera de zona. ¿Se muestran todas las que tienen al menos uno (regla actual) o solo las de mayor urgencia (por ejemplo U ≥ 0,5, que deja entre 3 y 18 por área, o las 12 primeras)? | Cuántos códigos aparecen | Usuario |
 | Q16 | En el detalle, ¿se muestra el nombre del participante o solo su ID? (asumido: nombre + ID) | Datos personales en el snapshot | Usuario |
 | Q17 | ¿Qué fichas de contexto van alrededor del Foco además de los indicadores? (asumido: contacto + WhatsApp, último aviso, avance, PF/SDS/Zona) | Contenido del Foco | Usuario |
-| Q18 | Base de datos propia (siguiente etapa): motor, dónde vive y quién la alimenta | Reemplaza la carga del Excel | Usuario (más adelante) |
+| Q18 | ~~Base de datos propia: motor, dónde vive y quién la alimenta~~ | **Resuelta (14-dic):** PostgreSQL 18 en la PC del admin, base `avisos_sds` con el esquema del usuario; la alimenta el admin (`db:csv` + `db/cargar_corte.sql`) y la app la lee (US11) | Usuario |
 
 ---
 

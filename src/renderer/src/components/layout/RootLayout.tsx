@@ -15,6 +15,7 @@ export function RootLayout(): React.JSX.Element {
   const boot = useAppStore((s) => s.boot)
   const state = useAppStore((s) => s.state)
   const error = useAppStore((s) => s.error)
+  const reduceEffects = useAppStore((s) => s.state?.prefs.reduceEffects ?? false)
   const location = useLocation()
   const navigate = useNavigate()
   const routed = useRef(false)
@@ -22,6 +23,11 @@ export function RootLayout(): React.JSX.Element {
   useEffect(() => {
     void useAppStore.getState().init()
   }, [])
+
+  // "Reducir efectos" de esta PC (FR-081): los estilos y las animaciones leen este atributo.
+  useEffect(() => {
+    document.documentElement.dataset['reduceEffects'] = String(reduceEffects)
+  }, [reduceEffects])
 
   useEffect(() => {
     if (boot === 'loading' || boot === 'error') return

@@ -2,8 +2,10 @@ import { BrowserWindow, dialog } from 'electron'
 import { z } from 'zod'
 import { AppError } from '@shared/errors'
 import { IPC, type ImportPreview } from '@shared/ipc-contract'
+import { DbConnectionSchema } from '@shared/domain/schemas'
 import type { ReportMeta, Settings } from '@shared/domain/types'
 import type { AppContext } from '../context'
+import { DatabaseReportSource, databaseStatus } from '../services/database'
 import { ReportImporter } from '../services/report-importer'
 import type { Register } from './index'
 
@@ -76,4 +78,34 @@ export function registerReports(ctx: AppContext, register: Register): void {
   register(IPC.reports.discard, z.tuple([previewId]), ([id]) => importer.discard(id), {
     admin: true
   })
+
+  // ── US11: el reporte desde la base avisos_sds (solo la PC del admin se conecta) ──
+  register(IPC.reports.dbStatus, z.tuple([]), () => databaseStatus(ctx.local.current.database), {
+    admin: true
+  })
+
+  register(
+    IPC.reports.dbConfigure,
+    z.tuple([DbConnectionSchema]),
+    async ([connection]) => {
+      await ctx.local.update({ database: connection })
+      return databaseStatus(connection)
+    },
+    { admin: true }
+  )
+
+  register(
+    IPC.reports.previewDatabase,
+    z.tuple([z.number().int().positive(), optionalIsoDate]),
+    async ([cutoffId, cutoffDate]): Promise<ImportPreview> => {
+      const connection = ctx.local.current.database
+      if (!connection) {
+        throw new AppError('not_configured', 'Primero configura la conexión a la base de datos.')
+      }
+      const { raw, cutoffDate: date } = await new DatabaseReportSource(connection).load(cutoffId)
+      const label = `Base de datos ${connection.database} · corte ${date}`
+      return importer.previewRaw(raw, label, settings(), cutoffDate ?? date)
+    },
+    { admin: true }
+  )
 }

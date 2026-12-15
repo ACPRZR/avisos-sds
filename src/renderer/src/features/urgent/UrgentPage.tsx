@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Send, Upload } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Send, Upload } from 'lucide-react'
 import { CircleButton } from '@renderer/components/CircleButton'
 import { Counter } from '@renderer/components/Counter'
 import { EmptyState } from '@renderer/components/EmptyState'
@@ -9,10 +9,12 @@ import { Pill } from '@renderer/components/Pill'
 import { PillButton } from '@renderer/components/PillButton'
 import { ProgressLine } from '@renderer/components/ProgressLine'
 import { Ring } from '@renderer/components/Ring'
+import { api, errorMessage } from '@renderer/lib/api'
 import { cx } from '@renderer/lib/cx'
 import { shortDay } from '@renderer/lib/format'
 import { useStackNavigation } from '@renderer/motion/useStackNavigation'
 import { useAppStore } from '@renderer/store/app-store'
+import { toast } from '@renderer/store/toast-store'
 import { useViewStore, type Filter, type Scope } from '@renderer/store/view-store'
 import { SendNoticeDialog } from '../notices/SendNoticeDialog'
 import { UrgentStack } from './UrgentStack'
@@ -43,6 +45,7 @@ export function UrgentPage(): React.JSX.Element | null {
   const setPlayEntry = useViewStore((s) => s.setPlayEntry)
   const containerRef = useRef<HTMLDivElement>(null)
   const [noticeFor, setNoticeFor] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
 
   const focusOpen = location.pathname.startsWith('/foco/')
   const rows = useMemo(() => view?.rows ?? [], [view])
@@ -158,6 +161,24 @@ export function UrgentPage(): React.JSX.Element | null {
           onChange={(id) => setFilter(id as Filter)}
         />
         {scopeControl}
+        <PillButton
+          icon={<Download size={16} />}
+          disabled={exporting}
+          onClick={() => {
+            // Exporta lo que se está viendo: Mi área o todas, con el filtro de indicador activo (US9).
+            setExporting(true)
+            api.exports
+              .pendings({
+                fcpCodes: view.scopeCodes,
+                indicators: view.filter === 'all' ? 'all' : [view.filter]
+              })
+              .then((name) => name && toast(`Exportado: ${name}`, 'calm'))
+              .catch((e: unknown) => toast(errorMessage(e)))
+              .finally(() => setExporting(false))
+          }}
+        >
+          {exporting ? 'Exportando…' : 'Exportar a Excel'}
+        </PillButton>
       </aside>
 
       <footer className={styles.footer}>

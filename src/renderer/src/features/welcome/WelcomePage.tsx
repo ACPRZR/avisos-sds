@@ -35,7 +35,7 @@ export function WelcomePage(): React.JSX.Element {
   }
 
   return (
-    <div className={styles.screen}>
+    <div className={cx(styles.screen, leaving && styles.entering)}>
       <img className={styles.photo} src={photo} alt="" aria-hidden="true" />
       <div className={styles.veil} aria-hidden="true" />
       <TitleStrip />

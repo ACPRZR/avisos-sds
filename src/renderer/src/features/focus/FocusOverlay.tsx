@@ -8,7 +8,15 @@ import {
   type KeyboardEvent
 } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ChevronLeft, ChevronRight, MessageCircle, Send } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  MessageCircle,
+  NotebookPen,
+  Pencil,
+  Send
+} from 'lucide-react'
 import { INDICATOR_IDS, INDICATOR_LABELS } from '@shared/domain/indicator-ids'
 import type { FocusData, FocusPetal } from '@shared/domain/focus'
 import type { IndicatorId } from '@shared/domain/types'
@@ -26,6 +34,7 @@ import { useViewStore } from '@renderer/store/view-store'
 import { SendNoticeDialog } from '../notices/SendNoticeDialog'
 import { useUrgentView } from '../urgent/useUrgentView'
 import { DetailPanel } from './DetailPanel'
+import { FcpSidePanel } from './FcpSidePanel'
 import { formatDelay } from './detail-columns'
 import styles from './Focus.module.css'
 
@@ -65,6 +74,8 @@ export function FocusOverlay(): React.JSX.Element {
   const [closing, setClosing] = useState(false)
   // Diálogo "Enviar aviso" y participantes agregados desde el detalle (también por FCP).
   const [notice, setNotice] = useState<{ code: string; ids: string[] } | null>(null)
+  // Panel de contacto y notas (US5), asociado a su FCP como el resto del estado del Foco.
+  const [panelFor, setPanelFor] = useState<string | null>(null)
   const summary = useAppStore((s) => s.state?.fcps.find((f) => f.code === code) ?? null)
   const readOnly = useAppStore((s) => s.state?.sync.readOnly ?? false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -82,6 +93,7 @@ export function FocusOverlay(): React.JSX.Element {
   const noticeOpen = notice?.code === code
   const picked = noticeOpen ? notice.ids : []
   const canNotice = !readOnly && !!summary && summary.total > 0
+  const progress = summary?.progress ?? null
   const openNotice = (ids: string[] = []): void =>
     setNotice({ code, ids: [...new Set([...picked, ...ids])] })
 
@@ -138,6 +150,9 @@ export function FocusOverlay(): React.JSX.Element {
   }
 
   const onKeyDown = (e: KeyboardEvent): void => {
+    // Las teclas dentro de un diálogo (Enviar aviso, contacto y notas) son de ese diálogo:
+    // su Esc lo cierra a él, no al Foco.
+    if ((e.target as HTMLElement).closest('dialog')) return
     if (e.key === 'Escape') {
       e.preventDefault()
       if (detail) setDetail(null)
@@ -302,6 +317,11 @@ export function FocusOverlay(): React.JSX.Element {
               onClick={() => openNotice()}
               disabled={!canNotice}
             />
+            <CircleButton
+              label="Editar contacto y ver notas"
+              icon={<Pencil size={16} />}
+              onClick={() => setPanelFor(code)}
+            />
           </div>
           <div
             className={cx(styles.chip, styles.chipTopRight)}
@@ -318,11 +338,29 @@ export function FocusOverlay(): React.JSX.Element {
             className={cx(styles.chip, styles.chipBottomRight)}
             style={{ '--c': 2 } as CSSProperties}
           >
-            <Ring value={0} size="var(--circle-btn)" thickness={6} label="Avance del último aviso">
-              <span className={styles.chipTiny}>—</span>
+            <Ring
+              value={progress?.status === 'measured' ? progress.ratio : 0}
+              tone={progress?.status === 'measured' && progress.ratio >= 0.5 ? 'calm' : 'urgent'}
+              size="var(--circle-btn)"
+              thickness={6}
+              label={
+                progress?.status === 'measured'
+                  ? `Avance del último aviso: ${Math.round(progress.ratio * 100)} %`
+                  : 'Avance del último aviso: sin medir'
+              }
+            >
+              <span className={styles.chipTiny}>
+                {progress?.status === 'measured' ? `${Math.round(progress.ratio * 100)}%` : '—'}
+              </span>
             </Ring>
             <span className={styles.chipLabel}>Avance</span>
-            <span className={styles.chipValue}>Esperando un aviso</span>
+            <span className={styles.chipValue}>
+              {!progress
+                ? 'Sin avisos todavía'
+                : progress.status === 'waiting'
+                  ? `Esperando el próximo reporte · ${progress.baseline} casos al avisar`
+                  : `${progress.resolved} de ${progress.baseline} resueltos`}
+            </span>
           </div>
           <div
             className={cx(styles.chip, styles.chipBottomLeft)}
@@ -340,6 +378,9 @@ export function FocusOverlay(): React.JSX.Element {
               {data.multiIndicatorParticipants === 1 ? 'participante' : 'participantes'} en 2+
               indicadores · {data.totalOutOfZone} casos
             </span>
+            <PillButton icon={<NotebookPen size={16} />} onClick={() => setPanelFor(code)}>
+              Notas{summary?.notes.length ? ` (${summary.notes.length})` : ''}
+            </PillButton>
             <PillButton
               variant="primary"
               icon={<Send size={16} />}
@@ -361,6 +402,8 @@ export function FocusOverlay(): React.JSX.Element {
           onAddToNotice={(ids) => openNotice(ids)}
         />
       )}
+
+      {panelFor === code && <FcpSidePanel code={code} onClose={() => setPanelFor(null)} />}
 
       {noticeOpen && (
         <SendNoticeDialog fcpCode={code} participantIds={picked} onClose={() => setNotice(null)} />

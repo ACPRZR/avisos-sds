@@ -7,14 +7,7 @@ import {
   TemplatesSchema,
   UsersSchema
 } from '@shared/domain/schemas'
-import type {
-  AppState,
-  Identity,
-  Settings,
-  Snapshot,
-  Template,
-  UserEntry
-} from '@shared/domain/types'
+import type { AppState, Identity, Settings, Snapshot, Templates, Users } from '@shared/domain/types'
 import { readAllEvents } from './event-log'
 import {
   findConflictCopies,
@@ -31,13 +24,15 @@ import {
  * y lo entrega con `onState` (el main lo envía como `state:changed`) solo si cambió.
  */
 
-type LastGood = { settings: Settings; templates: Template[]; users: UserEntry[] }
+type LastGood = { settings: Settings; templates: Templates; users: Users }
 
 export type StateServiceDeps = {
   root: string
   identity: Identity
   appVersion: string
   getLocalDisplayName: () => string | null
+  /** Ajustes de esta PC que la interfaz necesita ("Reducir efectos"). */
+  getPrefs?: () => { reduceEffects: boolean }
   onState: (state: AppState) => void
   /** Avisos técnicos sin datos personales: solo un código y números. */
   log?: (code: string, detail?: Record<string, number>) => void
@@ -103,13 +98,13 @@ export class StateService {
     )
     const templates = await this.readConfig(
       'templates',
-      async () => (await readJson(paths.templates, TemplatesSchema)).templates,
-      () => defaultTemplates(stamp).templates
+      () => readJson(paths.templates, TemplatesSchema),
+      () => defaultTemplates(stamp)
     )
     const users = await this.readConfig(
       'users',
-      async () => (await readJson(paths.users, UsersSchema)).users,
-      () => []
+      () => readJson(paths.users, UsersSchema),
+      () => ({ v: 1 as const, rev: 1, updatedBy: stamp.by, updatedAt: stamp.at, users: [] })
     )
 
     const { reports, invalid } = await listReports(paths)
@@ -118,10 +113,12 @@ export class StateService {
     const { events, skipped } = await readAllEvents(paths.events)
     if (skipped > 0) deps.log?.('event_lines_skipped', { count: skipped })
 
-    const [conflicts, lastDataChangeAt, snapshot] = await Promise.all([
+    const sorted = sortReports(reports)
+    const [conflicts, lastDataChangeAt, snapshot, previous] = await Promise.all([
       findConflictCopies(paths),
       latestMtime(paths),
-      this.currentSnapshot(sortReports(reports)[0]?.id)
+      this.currentSnapshot(sorted[0]?.id),
+      this.currentSnapshot(sorted[1]?.id)
     ])
 
     const state = buildState({
@@ -130,14 +127,17 @@ export class StateService {
       appVersion: deps.appVersion,
       manifest,
       settings,
-      templates,
-      users,
+      templates: templates.templates,
+      users: users.users,
       reports,
       events,
       fcpDirectory: snapshot?.fcps ?? [],
       pendings: snapshot?.pendings ?? [],
       sync: { lastDataChangeAt, conflicts, skippedLines: skipped },
-      now: new Date().toISOString()
+      now: new Date().toISOString(),
+      previous: previous ? { reportId: previous.reportId, pendings: previous.pendings } : null,
+      revs: { templates: templates.rev, users: users.rev },
+      prefs: deps.getPrefs?.() ?? { reduceEffects: false }
     })
 
     const json = JSON.stringify(state)

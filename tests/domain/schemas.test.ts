@@ -142,7 +142,19 @@ describe('LocalSettingsSchema', () => {
       displayName: null,
       reduceEffects: false,
       lastSeenReportId: null,
-      windowBounds: null
+      windowBounds: null,
+      database: null
     })
+  })
+
+  it('la conexión a la base (US11) no lleva contraseña y valida sus campos', () => {
+    const ok = { host: 'localhost', port: 5432, database: 'avisos_sds', user: 'postgres' }
+    expect(LocalSettingsSchema.parse({ database: ok }).database).toEqual(ok)
+    expect(
+      LocalSettingsSchema.parse({ database: { ...ok, password: 'x' } }).database
+    ).not.toHaveProperty('password')
+    expect(() => LocalSettingsSchema.parse({ database: { ...ok, port: 70000 } })).toThrow()
+    expect(() => LocalSettingsSchema.parse({ database: { ...ok, host: 'a b;c' } })).toThrow()
+    expect(() => LocalSettingsSchema.parse({ database: { ...ok, database: "x'; drop" } })).toThrow()
   })
 })

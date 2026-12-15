@@ -38,7 +38,11 @@ const api: BridgeApi = {
     previewPath: (path, cutoffDate) => invoke(IPC.reports.previewPath, path, cutoffDate),
     recompute: (previewId, cutoffDate) => invoke(IPC.reports.recompute, previewId, cutoffDate),
     publish: (previewId) => invoke(IPC.reports.publish, previewId),
-    discard: (previewId) => invoke(IPC.reports.discard, previewId)
+    discard: (previewId) => invoke(IPC.reports.discard, previewId),
+    dbStatus: () => invoke(IPC.reports.dbStatus),
+    dbConfigure: (connection) => invoke(IPC.reports.dbConfigure, connection),
+    previewDatabase: (cutoffId, cutoffDate) =>
+      invoke(IPC.reports.previewDatabase, cutoffId, cutoffDate)
   },
   focus: {
     get: (code, scope) => invoke(IPC.focus.get, code, scope),
@@ -52,6 +56,19 @@ const api: BridgeApi = {
   contacts: {
     update: (fcpCode, contactName, phone) =>
       invoke(IPC.contacts.update, fcpCode, contactName, phone)
+  },
+  notes: {
+    add: (fcpCode, text) => invoke(IPC.notes.add, fcpCode, text)
+  },
+  config: {
+    saveSettings: (settings, expectedRev) => invoke(IPC.config.saveSettings, settings, expectedRev),
+    saveTemplates: (templates, expectedRev) =>
+      invoke(IPC.config.saveTemplates, templates, expectedRev),
+    saveUsers: (users, expectedRev) => invoke(IPC.config.saveUsers, users, expectedRev),
+    setLocal: (patch) => invoke(IPC.config.setLocal, patch)
+  },
+  exports: {
+    pendings: (input) => invoke(IPC.exports.pendings, input)
   },
   files: {
     // Con contextIsolation, File.path ya no existe: la ruta se obtiene aquí, en el preload.

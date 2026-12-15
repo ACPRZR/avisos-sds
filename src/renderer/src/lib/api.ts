@@ -34,7 +34,11 @@ export const api: Api = {
     previewPath: (path, cutoffDate) => unwrap(bridge.reports.previewPath(path, cutoffDate)),
     recompute: (previewId, cutoffDate) => unwrap(bridge.reports.recompute(previewId, cutoffDate)),
     publish: (previewId) => unwrap(bridge.reports.publish(previewId)),
-    discard: (previewId) => unwrap(bridge.reports.discard(previewId))
+    discard: (previewId) => unwrap(bridge.reports.discard(previewId)),
+    dbStatus: () => unwrap(bridge.reports.dbStatus()),
+    dbConfigure: (connection) => unwrap(bridge.reports.dbConfigure(connection)),
+    previewDatabase: (cutoffId, cutoffDate) =>
+      unwrap(bridge.reports.previewDatabase(cutoffId, cutoffDate))
   },
   focus: {
     get: (code, scope) => unwrap(bridge.focus.get(code, scope)),
@@ -48,6 +52,20 @@ export const api: Api = {
   contacts: {
     update: (fcpCode, contactName, phone) =>
       unwrap(bridge.contacts.update(fcpCode, contactName, phone))
+  },
+  notes: {
+    add: (fcpCode, text) => unwrap(bridge.notes.add(fcpCode, text))
+  },
+  config: {
+    saveSettings: (settings, expectedRev) =>
+      unwrap(bridge.config.saveSettings(settings, expectedRev)),
+    saveTemplates: (templates, expectedRev) =>
+      unwrap(bridge.config.saveTemplates(templates, expectedRev)),
+    saveUsers: (users, expectedRev) => unwrap(bridge.config.saveUsers(users, expectedRev)),
+    setLocal: (patch) => unwrap(bridge.config.setLocal(patch))
+  },
+  exports: {
+    pendings: (input) => unwrap(bridge.exports.pendings(input))
   },
   files: {
     pathForFile: (file) => bridge.files.pathForFile(file)

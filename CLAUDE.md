@@ -40,6 +40,8 @@ Las fuentes de verdad son las specs de `specs/001-indicadores/`.
 | `npm run icon` | Regenera el icono provisional `resources/icon.ico` |
 | `npm run fixture -- <ruta.xlsx>` | Genera el Excel SINTÉTICO de pruebas (14 fuera de zona con corte 2026-12-14) |
 | `$env:INDICADORES_REAL_XLSX='<ruta>'; npm test` | Corre además la prueba SC-005 con el Excel real (solo totales; el archivo nunca entra al repo) |
+| `npm run db:csv -- <reporte.xlsx> <carpeta>` | Exporta el Excel real a CSV para cargarlo en la base (la carpeta debe estar FUERA del repo; sin nombres) |
+| `$env:INDICADORES_DB='1'; npm test` | Corre además la prueba SC-009 contra la base real `avisos_sds` (necesita la contraseña en `pgpass.conf`) |
 
 ## Notas técnicas
 
@@ -50,6 +52,14 @@ Las fuentes de verdad son las specs de `specs/001-indicadores/`.
 - Fuente display: **Michroma** (elegida en el Checkpoint 4). La página de prueba de fuentes se retiró.
 - **Preload en sandbox:** solo puede importar `electron` y archivos locales sin paquetes. Por eso `src/shared/ipc-contract.ts` tiene solo constantes y tipos; los esquemas zod de los handlers viven en el main.
 - Cada handler IPC se registra con `createHandler` (`src/main/ipc/handler.ts`): opciones `write` (se bloquea en solo lectura) y `admin`.
+
+## Base de datos `avisos_sds` (US11)
+
+- PostgreSQL 18 en la PC del admin. El esquema es **el del usuario** (`org` + `indicators`): se construye tal cual, sin cambios no pedidos.
+- Scripts en `db/`, en este orden: `crear_base.sql` (una vez) → `reglas_indicadores.sql` → `cargar_corte.sql` (cada corte; idempotente por fecha). Ejemplo:
+  `psql -U postgres -h localhost -W -d avisos_sds -v dir="C:/ruta/csv" -v fecha=2026-12-14 -v archivo="Reporte.xlsx" -f db\reglas_indicadores.sql -f db\cargar_corte.sql`
+- La app lee la base solo desde la PC del admin (Cargar reporte → Base de datos) con `pg`; **la contraseña nunca va en la app**: `%APPDATA%\postgresql\pgpass.conf`.
+- Control de una carga: el corte del 14-dic debe dar **14.563** fuera de zona (igual que el Excel).
 
 ## Probar con varios usuarios en la misma PC (solo desarrollo)
 
@@ -62,6 +72,7 @@ Variables que solo funcionan con la app sin empaquetar:
 | `INDICADORES_PICK_FOLDER` | Reemplazar el diálogo "Elegir carpeta" (para automatizar) |
 | `INDICADORES_PICK_FILE` | Reemplazar el diálogo de "Cargar reporte → Elegir archivo" |
 | `INDICADORES_NO_WHATSAPP=1` | Registrar avisos sin abrir WhatsApp (para probar el flujo) |
+| `INDICADORES_SAVE_FILE` | Reemplazar el diálogo "Guardar" de Exportar a Excel (para automatizar) |
 
 En PowerShell, una terminal por usuario:
 

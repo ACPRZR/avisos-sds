@@ -89,6 +89,7 @@ export class AppContext {
       identity,
       appVersion,
       getLocalDisplayName: () => this.local.current.displayName,
+      getPrefs: () => ({ reduceEffects: this.local.current.reduceEffects }),
       onState: broadcast,
       log
     })

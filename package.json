@@ -21,11 +21,13 @@
     "dist:dir": "npm run build && electron-builder --win --dir",
     "icon": "node tools/icon/make-icon.mts",
     "fixture": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/fixture/write-fixture.mts",
+    "db:csv": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/db/excel-a-csv.mts",
     "postinstall": "install-electron && electron-builder install-app-deps"
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",
     "chokidar": "^6.0.1",
+    "pg": "^8.23.1",
     "xlsx": "file:vendor/xlsx-0.20.3.tgz",
     "zod": "^4.6.7"
   },
@@ -35,6 +37,7 @@
     "@electron-toolkit/tsconfig": "^2.0.0",
     "@fontsource/michroma": "^5.3.1",
     "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",

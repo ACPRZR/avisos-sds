@@ -7,7 +7,8 @@ import { FocusOverlay } from '@renderer/features/focus/FocusOverlay'
 import { NoticesPage } from '@renderer/features/notices/NoticesPage'
 import { ImportPage } from '@renderer/features/import/ImportPage'
 import { UrgentPage } from '@renderer/features/urgent/UrgentPage'
-import { PlaceholderPage } from '@renderer/features/placeholder/PlaceholderPage'
+import { ProgressPage } from '@renderer/features/progress/ProgressPage'
+import { SettingsPage } from '@renderer/features/settings/SettingsPage'
 import { SetupPage } from '@renderer/features/setup/SetupPage'
 import { WelcomePage } from '@renderer/features/welcome/WelcomePage'
 
@@ -32,7 +33,7 @@ export const router = createHashRouter([
           },
           { path: 'fcps', element: <FcpListPage /> },
           { path: 'avisos', element: <NoticesPage /> },
-          { path: 'avance', element: <PlaceholderPage title="Avance" phase={8} /> },
+          { path: 'avance', element: <ProgressPage /> },
           {
             path: 'cargar',
             element: (
@@ -43,7 +44,7 @@ export const router = createHashRouter([
           },
           {
             path: 'config',
-            element: <PlaceholderPage title="Configuración" phase={9} />
+            element: <SettingsPage />
           }
         ]
       },

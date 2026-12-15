@@ -13,7 +13,7 @@
   --line-strong: rgba(255, 255, 255, 0.18);
   --text-1: #f4f5f4;
   --text-2: #a9aeab;
-  --text-3: #6f7471;
+  --text-3: #7c817e; /* 5,3:1 sobre negro y 4,9:1 sobre --bg-1 (AA, T071) */
 
   /* Rojo de urgencia: la intensidad (0–1) mezcla entre mínimo y máximo */
   --urgent-max: #ff2a1f; /* contraste 5,6:1 sobre negro */
@@ -71,8 +71,11 @@
   /* Movimiento (medido en las referencias y ajustado a interfaz) */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Entrada de la bienvenida: arranque suave y frenado largo, como tinta que se expande en agua */
+  --ease-bloom: cubic-bezier(0.6, 0, 0.18, 1);
   --dur-step: 900ms; /* un paso de la pila (medido en GRAN: ~0,9 s) */
-  --dur-reveal: 800ms; /* burbuja → pantalla negra */
+  --dur-press: 110ms; /* la burbuja se aprieta antes de abrirse (anticipación) */
+  --dur-reveal: 950ms; /* burbuja → pantalla negra */
   --dur-ui: 200ms; /* hover, foco, filtros */
   --stagger: 40ms; /* retraso entre códigos de la pila */
 

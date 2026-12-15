@@ -3,7 +3,16 @@ import type { IndicatorSummary, SkippedGroup } from './domain/import'
 import type { ExcelMismatch } from './domain/indicators/types'
 import type { FocusData, FocusScope } from './domain/focus'
 import type { NoticePreview } from './domain/notice-compose'
-import type { AppState, Area, IndicatorId, Profile, ReportMeta } from './domain/types'
+import type {
+  AppState,
+  Area,
+  IndicatorId,
+  Profile,
+  ReportMeta,
+  Settings,
+  Template,
+  UserEntry
+} from './domain/types'
 
 /**
  * Contrato IPC (T021, plan §8). Canales `dominio:acción`.
@@ -32,7 +41,10 @@ export const IPC = {
     previewPath: 'reports:previewPath',
     recompute: 'reports:recompute',
     publish: 'reports:publish',
-    discard: 'reports:discard'
+    discard: 'reports:discard',
+    dbStatus: 'reports:dbStatus',
+    dbConfigure: 'reports:dbConfigure',
+    previewDatabase: 'reports:previewDatabase'
   },
   focus: {
     get: 'focus:get',
@@ -45,8 +57,29 @@ export const IPC = {
   },
   contacts: {
     update: 'contacts:update'
+  },
+  notes: {
+    add: 'notes:add'
+  },
+  config: {
+    saveSettings: 'config:saveSettings',
+    saveTemplates: 'config:saveTemplates',
+    saveUsers: 'config:saveUsers',
+    setLocal: 'config:setLocal'
+  },
+  exports: {
+    pendings: 'exports:pendings'
   }
 } as const
+
+/** Lo que el admin edita de settings.json (US8); v, rev y updated* los pone el main. */
+export type SettingsInput = Pick<
+  Settings,
+  'countryCode' | 'zones' | 'urgency' | 'recentNoticeWarningDays' | 'enabledIndicators'
+>
+
+/** Exportar a Excel (US9): qué FCP e indicadores; el main arma el archivo y pide dónde guardarlo. */
+export type ExportInput = { fcpCodes: string[] | 'all'; indicators: IndicatorId[] | 'all' }
 
 export type { NoticePreview }
 
@@ -76,6 +109,27 @@ export type ImportPreview = {
   fcpsWithOutOfZone: number
   totalOutOfZone: number
   canPublish: boolean
+}
+
+/** Conexión a la base avisos_sds (US11). La contraseña NO viaja: la toma pg de pgpass.conf. */
+export type DbConnection = { host: string; port: number; database: string; user: string }
+
+/** Un corte de indicators.cutoff, con el resumen de sus archivos de origen. */
+export type DbCutoff = {
+  id: number
+  cutoffDate: string
+  loadedAt: string | null
+  files: number
+  rowsLoaded: number
+  rowsRejected: number
+}
+
+export type DbStatus = {
+  /** null = todavía no se configuró en esta PC. */
+  connection: DbConnection | null
+  ok: boolean
+  error: string | null
+  cutoffs: DbCutoff[]
 }
 
 export type IpcError = { code: AppErrorCode; message: string }
@@ -120,6 +174,12 @@ export interface Api {
     recompute(previewId: string, cutoffDate: string): Promise<ImportPreview>
     publish(previewId: string): Promise<ReportMeta>
     discard(previewId: string): Promise<void>
+    /** US11: estado de la conexión a la base y cortes disponibles. */
+    dbStatus(): Promise<DbStatus>
+    /** Guarda la conexión de esta PC (sin contraseña) y la prueba. */
+    dbConfigure(connection: DbConnection): Promise<DbStatus>
+    /** Vista previa de un corte de la base (misma `ImportPreview` que el Excel). */
+    previewDatabase(cutoffId: number, cutoffDate?: string): Promise<ImportPreview>
   }
   /** Foco de una FCP (US10) y búsqueda global. Solo lectura, cualquier rol. */
   focus: {
@@ -140,6 +200,22 @@ export interface Api {
   }
   contacts: {
     update(fcpCode: string, contactName: string, phone: string): Promise<void>
+  }
+  /** Notas de seguimiento por FCP (US5). */
+  notes: {
+    add(fcpCode: string, text: string): Promise<void>
+  }
+  /** Configuración (US8). Los `save*` son solo admin y mandan la `rev` que se estaba editando. */
+  config: {
+    saveSettings(settings: SettingsInput, expectedRev: number): Promise<void>
+    saveTemplates(templates: Template[], expectedRev: number): Promise<void>
+    saveUsers(users: UserEntry[], expectedRev: number): Promise<void>
+    /** Ajuste de esta PC (cualquier rol). */
+    setLocal(patch: { reduceEffects: boolean }): Promise<void>
+  }
+  /** Exportar a Excel (US9). Devuelve el nombre del archivo guardado, o null si se canceló. */
+  exports: {
+    pendings(input: ExportInput): Promise<string | null>
   }
   /** Solo en el preload (no es IPC): ruta real de un archivo arrastrado. */
   files: {
