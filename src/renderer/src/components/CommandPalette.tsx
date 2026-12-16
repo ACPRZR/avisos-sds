@@ -5,6 +5,7 @@ import { normalizeText } from '@shared/domain/normalize'
 import type { ParticipantHit } from '@shared/ipc-contract'
 import { api } from '@renderer/lib/api'
 import { cx } from '@renderer/lib/cx'
+import { focusHref } from '@renderer/lib/focus-route'
 import { formatNumber } from '@renderer/lib/format'
 import { useAppStore } from '@renderer/store/app-store'
 import { Dialog } from './Dialog'
@@ -85,8 +86,9 @@ export function CommandPalette(): React.JSX.Element {
   const choose = (r: Result | undefined): void => {
     if (!r) return
     close()
+    // El Foco se abre sobre la pantalla actual (FR-030); desde otras pantallas, sobre la Pila.
     const from = window.location.hash.slice(1) || '/'
-    navigate(`/foco/${r.code}`, {
+    navigate(focusHref(from.split('/foco/')[0], r.code), {
       state: r.kind === 'participant' ? { from, participant: r.hit.participantId } : { from }
     })
   }

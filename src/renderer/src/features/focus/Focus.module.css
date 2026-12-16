@@ -91,7 +91,7 @@
   transform: translate(-50%, -50%);
   background: radial-gradient(
     circle,
-    rgba(var(--urgent-glow), calc(0.16 + 0.16 * var(--i))),
+    color-mix(in srgb, var(--urgent-c) calc((0.16 + 0.16 * var(--i)) * 100%), transparent),
     transparent 65%
   );
 }

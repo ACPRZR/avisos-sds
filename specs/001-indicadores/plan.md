@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.7 (vista por participante en el Foco) |
+| Versión | 0.8 (vistas Pila/Círculos, Foco sobre la pantalla de origen, escala de urgencia rojo→ámbar en prueba) |
 | Fecha | 2026-12-14 |
 | Basado en | `spec.md` v0.7 |
 | Lo ejecuta | Claude Code, siguiendo `tasks.md` |

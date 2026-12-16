@@ -19,6 +19,10 @@
   --urgent-max: #ff2a1f; /* contraste 5,6:1 sobre negro */
   --urgent-min: #b3261e; /* contraste 3,2:1 sobre negro: mínimo para texto grande */
   --urgent-glow: 255, 42, 31; /* RGB para rgba(var(--urgent-glow), alfa) */
+  /* Escala de calor (FR-023, en prueba): lo menos urgente va a naranja y ámbar. Nunca amarillo puro:
+     no debe confundirse con el lima de "sin problemas" (--calm). */
+  --heat-mid: #ff7a1a; /* naranja */
+  --heat-low: #ffb020; /* ámbar */
 
   /* Verde de calma ("sin problemas") */
   --calm: #c8f03c;
@@ -57,7 +61,6 @@
   --blur: 12px;
 
   /* Profundidad de la pila: desenfoque por posición (como las líneas que no suenan en una letra). */
-  --depth-blur: 0.35px;
 
   /* Rellenos sutiles sobre negro (donde no hay nada que desenfocar): hover, opción activa. */
   --fill: rgba(255, 255, 255, 0.06);
@@ -90,7 +93,6 @@
 
 [data-reduce-effects='true'] {
   --blur: 0px;
-  --depth-blur: 0px;
   --glass-filter: none;
   --glass: rgba(14, 16, 22, 0.72); /* sin desenfoque, el tinte sube para que el texto se lea */
   --glass-strong: rgba(14, 16, 22, 0.8);
@@ -117,8 +119,33 @@
  * - `.is-live` (el código de adelante / seleccionado): un destello cruza la palabra cada 6 s,
  *   como la línea que está sonando. Se apaga con Reducir efectos.
  */
-.urgent-code {
+/*
+ * Color de urgencia según --i (0–1), para códigos (.urgent-code) y superficies (.urgency-tint).
+ * - Escala "rojo": de --urgent-min a --urgent-max.
+ * - Escala "calor" (en prueba, FR-023): ámbar → naranja → rojo. Se activa con
+ *   <html data-urgency-scale="heat"> (Configuración → Esta PC → Colores de urgencia).
+ *   --heat-u lleva la intensidad mínima (0,3) a 0 y la máxima (1) a 1.
+ */
+.urgent-code,
+.urgency-tint {
   --urgent-c: color-mix(in oklab, var(--urgent-max) calc(var(--i) * 100%), var(--urgent-min));
+}
+
+:root[data-urgency-scale='heat'] :is(.urgent-code, .urgency-tint) {
+  --heat-u: clamp(0, calc((var(--i) - 0.3) / 0.7), 1);
+  --heat-warm: color-mix(
+    in oklab,
+    var(--heat-mid) calc(clamp(0, var(--heat-u) * 2, 1) * 100%),
+    var(--heat-low)
+  );
+  --urgent-c: color-mix(
+    in oklab,
+    var(--urgent-max) calc(clamp(0, var(--heat-u) * 2 - 1, 1) * 100%),
+    var(--heat-warm)
+  );
+}
+
+.urgent-code {
   --urgent-hot: color-mix(in oklab, var(--urgent-c) calc(100% - 30% * var(--i)), var(--text-1));
   display: inline-block;
   color: var(--urgent-c);
@@ -133,11 +160,14 @@
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  /* El brillo toma el mismo color del código (rojo o calor). */
   filter: drop-shadow(
-      0 0 calc(2px + 6px * var(--i)) rgba(var(--urgent-glow), calc(0.25 + 0.45 * var(--i)))
+      0 0 calc(2px + 6px * var(--i))
+        color-mix(in srgb, var(--urgent-c) calc((0.25 + 0.45 * var(--i)) * 100%), transparent)
     )
     drop-shadow(
-      0 0 calc(14px + 34px * var(--i)) rgba(var(--urgent-glow), calc(0.08 + 0.32 * var(--i)))
+      0 0 calc(14px + 34px * var(--i))
+        color-mix(in srgb, var(--urgent-c) calc((0.08 + 0.32 * var(--i)) * 100%), transparent)
     );
 }
 

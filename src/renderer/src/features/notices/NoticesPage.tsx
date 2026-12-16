@@ -158,7 +158,9 @@ export function NoticesPage(): React.JSX.Element | null {
                 <div className={styles.expanded}>
                   <pre className={styles.fullMessage}>{n.message}</pre>
                   <PillButton
-                    onClick={() => navigate(`/foco/${n.fcpCode}`, { state: { from: '/avisos' } })}
+                    onClick={() =>
+                      navigate(`/avisos/foco/${n.fcpCode}`, { state: { from: '/avisos' } })
+                    }
                   >
                     Ver el Foco de {n.fcpCode}
                   </PillButton>

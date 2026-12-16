@@ -21,7 +21,8 @@
 }
 
 .urgent {
-  stroke: var(--urgent-max);
+  /* Dentro de una superficie con color de urgencia (p. ej. el Foco) toma ese color; si no, rojo. */
+  stroke: var(--urgent-c, var(--urgent-max));
 }
 
 .calm {

@@ -1,5 +1,6 @@
 import { Navigate, createHashRouter } from 'react-router-dom'
 import { AdminOnly } from '@renderer/components/layout/AdminOnly'
+import { FocusHost } from '@renderer/components/layout/FocusHost'
 import { MainLayout } from '@renderer/components/layout/MainLayout'
 import { RootLayout } from '@renderer/components/layout/RootLayout'
 import { FcpListPage } from '@renderer/features/fcps/FcpListPage'
@@ -25,15 +26,40 @@ export const router = createHashRouter([
       {
         element: <MainLayout />,
         children: [
-          // El Foco (US10) se abre ENCIMA de la pila: al cerrarlo se vuelve a la misma posición.
+          // El Foco (US10) se abre ENCIMA de la pantalla desde donde se abrió (FR-030): Pila, Círculos,
+          // Avance o Avisos. Al cerrarlo se vuelve a esa pantalla, en la misma posición.
           {
             path: '',
             element: <UrgentPage />,
             children: [{ path: 'foco/:codigo', element: <FocusOverlay /> }]
           },
-          { path: 'fcps', element: <FcpListPage /> },
-          { path: 'avisos', element: <NoticesPage /> },
-          { path: 'avance', element: <ProgressPage /> },
+          {
+            path: 'fcps',
+            element: (
+              <FocusHost>
+                <FcpListPage />
+              </FocusHost>
+            ),
+            children: [{ path: 'foco/:codigo', element: <FocusOverlay /> }]
+          },
+          {
+            path: 'avisos',
+            element: (
+              <FocusHost>
+                <NoticesPage />
+              </FocusHost>
+            ),
+            children: [{ path: 'foco/:codigo', element: <FocusOverlay /> }]
+          },
+          {
+            path: 'avance',
+            element: (
+              <FocusHost>
+                <ProgressPage />
+              </FocusHost>
+            ),
+            children: [{ path: 'foco/:codigo', element: <FocusOverlay /> }]
+          },
           {
             path: 'cargar',
             element: (

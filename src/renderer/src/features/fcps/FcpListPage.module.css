@@ -79,10 +79,11 @@
   transform: scale(1.04);
 }
 
+/* Borde y halo con el color de urgencia de la FCP (.urgency-tint: rojo o calor, FR-023). */
 .urgent {
-  border: var(--border-w) solid
-    color-mix(in oklab, var(--urgent-max) calc(var(--i) * 100%), var(--urgent-min));
-  box-shadow: 0 0 calc(8px + 24px * var(--i)) rgba(var(--urgent-glow), calc(0.1 + 0.3 * var(--i)));
+  border: var(--border-w) solid var(--urgent-c);
+  box-shadow: 0 0 calc(8px + 24px * var(--i))
+    color-mix(in srgb, var(--urgent-c) calc((0.1 + 0.3 * var(--i)) * 100%), transparent);
 }
 
 .calm {

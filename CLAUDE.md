@@ -23,7 +23,7 @@ Las fuentes de verdad son las specs de `specs/001-indicadores/`.
   7. Interfaz en español; código en inglés (glosario en `plan.md` §6.4).
   8. No es un BI: si no necesita atención, no se muestra.
 - **No agregues dependencias** sin anotarlas antes en `plan.md` §1.
-- **No uses colores ni tamaños** fuera de `src/renderer/src/styles/tokens.css`. Única excepción: las constantes de la ventana nativa en `src/main/index.ts`, que replican los tokens.
+- **No uses colores ni tamaños** fuera de `src/renderer/src/styles/tokens.css`. Única excepción: las constantes de la ventana nativa en `src/main/index.ts` y `src/main/window-controls.ts` (botones de Windows), que replican los tokens.
 - **No guardes Excel ni datos reales** en el repositorio. Las pruebas usan el fixture sintético. `.gitignore` bloquea `*.xlsx`, `*.xls` y `*.jsonl`.
 - **Terminado** = `npm run typecheck`, `npm run lint` y `npm test` pasan, y la tarea queda `[x]`.
 

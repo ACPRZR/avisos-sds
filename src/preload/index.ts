@@ -71,6 +71,9 @@ const api: BridgeApi = {
   exports: {
     pendings: (input) => invoke(IPC.exports.pendings, input)
   },
+  ui: {
+    dimWindowControls: (dimmed) => invoke(IPC.ui.dimWindowControls, dimmed)
+  },
   files: {
     // Con contextIsolation, File.path ya no existe: la ruta se obtiene aquí, en el preload.
     pathForFile: (file) => webUtils.getPathForFile(file)

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAppStore } from '@renderer/store/app-store'
+import { useViewStore } from '@renderer/store/view-store'
 import { EmptyState } from '../EmptyState'
 import { Toaster } from '../Toaster'
 import { ReadOnlyBanner } from './ReadOnlyBanner'
@@ -16,6 +17,7 @@ export function RootLayout(): React.JSX.Element {
   const state = useAppStore((s) => s.state)
   const error = useAppStore((s) => s.error)
   const reduceEffects = useAppStore((s) => s.state?.prefs.reduceEffects ?? false)
+  const urgencyScale = useViewStore((s) => s.urgencyScale)
   const location = useLocation()
   const navigate = useNavigate()
   const routed = useRef(false)
@@ -28,6 +30,11 @@ export function RootLayout(): React.JSX.Element {
   useEffect(() => {
     document.documentElement.dataset['reduceEffects'] = String(reduceEffects)
   }, [reduceEffects])
+
+  // Colores de urgencia de esta PC (FR-023): "heat" (rojo → ámbar, en prueba) o "red".
+  useEffect(() => {
+    document.documentElement.dataset['urgencyScale'] = urgencyScale
+  }, [urgencyScale])
 
   useEffect(() => {
     if (boot === 'loading' || boot === 'error') return

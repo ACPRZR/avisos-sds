@@ -17,6 +17,7 @@ import { useAppStore } from '@renderer/store/app-store'
 import { toast } from '@renderer/store/toast-store'
 import { useViewStore, type Filter, type Scope } from '@renderer/store/view-store'
 import { SendNoticeDialog } from '../notices/SendNoticeDialog'
+import { ViewSwitch } from '@renderer/components/ViewSwitch'
 import { UrgentStack } from './UrgentStack'
 import { useUrgentView } from './useUrgentView'
 import styles from './UrgentPage.module.css'
@@ -154,6 +155,7 @@ export function UrgentPage(): React.JSX.Element | null {
       />
 
       <aside className={styles.side}>
+        <ViewSwitch current="stack" />
         <FilterList
           label="Filtrar por indicador"
           items={view.filters}

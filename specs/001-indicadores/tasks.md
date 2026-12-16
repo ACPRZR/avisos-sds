@@ -305,8 +305,28 @@ La US7 (mapa y matriz) se retiró porque la app no es un BI.
 - [x] T098 Texto nuevo del aviso (spec §8, 16-dic): "¡Hola, prójimo!…" con `{usuario}`, `{zona}` y `{fcp}`; `{detalle}` con los nombres del aviso; la plantilla inicial anterior sin editar pasa sola al texto nuevo (`upgradeTemplates`, solo al leer) + pruebas — `defaults.ts`, `template.ts`, `indicator-ids.ts`, `TemplatesEditor`
 - [x] T099 Aviso por participante (FR-124): plantilla propia, líneas con el dato clave por indicador, registro como aviso por participante — `notice-compose.ts`, `defaults.ts`, `collect.ts`, `notices.ts`, `SendNoticeDialog`, `TemplatesEditor`
   - *Nota (16-dic):* con el Excel real del 14-dic se armó el aviso de los 24.675 participantes: 0 con errores, todas las cartas con su ID completo, el más largo de 542 caracteres; 102 regalos no traen tipo en el Excel (la línea sale sin paréntesis). Verificado en la app: título "Aviso por <ID>", no cambia el "Último aviso" de la FCP, la advertencia al reabrir es por participante y en Avisos se lee "Aviso por el participante <ID>". Los reportes publicados antes de este cambio no traen el ID de las cartas por vencer (sale "Carta: vence el …" hasta el próximo reporte).
+- [x] T099a Diálogos y paneles (16-dic): el panel lateral empieza debajo de los botones de Windows (su ✕ ya no queda junto a la de la ventana); los diálogos no pasan del alto de la ventana, con título y botones fijos y el desplazamiento solo en el contenido; los botones de Windows se atenúan mientras hay un diálogo o panel abierto (`ui:dimWindowControls`, solo visual) — `components/Dialog`, `src/main/window-controls.ts`
+  - *Nota:* verificado a 1280×800 con una FCP sin contacto: el diálogo va de 48 a 752 px, no se desplaza entero, el cuerpo sí, y "Cancelar / Abrir WhatsApp" se ven siempre; el panel empieza en 48 px y su ✕ queda a 95 px del borde superior. El canal de atenuar responde bien y rechaza entradas inválidas. El color de los botones de Windows no se puede capturar con las herramientas de prueba: revisarlo a ojo.
 
 **✅ Checkpoint 14:** en Mi perfil, elegir una zona y "Marcar las visibles"; correr el script con el Excel del día.
+
+---
+
+## Fase 15 — Vistas, Foco sobre su pantalla, escala de urgencia y movimiento (v0.8, 16-dic)
+
+- [x] T100 Spec v0.8: FR-023 (escala en prueba), FR-029 (vistas Pila/Círculos), FR-030 (Foco sobre la pantalla de origen) y esta fase
+- [x] T101 El Foco como ruta hija de cada pantalla que lo abre (`/fcps/foco/…`, `/avance/foco/…`, `/avisos/foco/…`): fondo correcto, atenuado, scroll bloqueado y "Volver a …" con el nombre de la pantalla — `router.tsx`, `FocusOverlay`, `lib/focus-route.ts`
+  - *Nota:* verificado: desde Círculos el Foco abre en `#/fcps/foco/…` con los círculos atenuados detrás y "Volver a FCP"; el código viaja desde su círculo. Pruebas en `tests/domain/focus-route.test.ts`.
+- [x] T102 Selector "Pila | Círculos" en las dos vistas; conserva área y filtro; recuerda la última vista por PC — `view-store`, `UrgentPage`, `FcpListPage`, `WelcomePage`
+  - *Nota:* verificado: con "Regalos" activo, Círculos muestra solo las FCP con regalos (etiqueta "Solo Regalos") y la Pila sigue filtrada al volver; la bienvenida entra a la última vista. La vista se guarda en esta PC (localStorage).
+- [x] T103 Escala de urgencia rojo → naranja → ámbar en códigos, círculos y Foco, con la opción "Colores de urgencia" (calor / solo rojo) en Esta PC — `tokens.css`, `local-settings`, `SettingsPage`
+  - *Nota:* tokens `--heat-mid` (naranja) y `--heat-low` (ámbar); `.urgent-code` y `.urgency-tint` calculan `--urgent-c` según `--i`. La opción vive en la interfaz (localStorage, `data-urgency-scale`), sin tocar el IPC. Por defecto "calor" mientras se evalúa.
+- [x] T104 Revisión de todos los movimientos con trazas de rendimiento (cuadros perdidos, pintado y rasterizado) y corrección de los que fallen — `motion/`, módulos CSS
+  - *Nota (trazas de Chromium):* abrir y cerrar el Foco perdía ~40 cuadros con picos de rasterizado de 59 ms; la causa era el desenfoque (blur) animado de la pila y su escala al abrir el Foco. Quitados: ~10 cuadros perdidos y picos ≤ 9 ms; la pila pasó de 4 a 1–2. También: al abrir el Foco sobre Círculos ya no salta la barra de scroll.
+- [x] T105 Verificación en la app, pruebas y versión 0.4.0
+  - *Nota:* versión 0.4.0 e instalador `dist/Indicadores-Setup-0.4.0.exe` (ejecutable 0.4.0.0). Con los cambios de todas las sesiones juntos (incluido T099a): typecheck y lint limpios, 237 pruebas en verde. El commit lo hace otra sesión en una rama aparte, a pedido del usuario.
+
+**✅ Checkpoint 15:** abrir una FCP desde Círculos (fondo de círculos), cambiar de vista sin perder filtros y comparar las dos escalas de color.
 
 ---
 

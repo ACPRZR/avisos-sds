@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 0.7 (vista por participante dentro del Foco: búsqueda por los últimos dígitos y giro a verde — US10, escenarios 10–15) |
+| Versión | 0.8 (vistas Pila/Círculos, el Foco sobre la pantalla de origen y escala de color de urgencia en prueba) |
 | Fecha | 2026-12-14 |
 | Estado | Borrador: hay preguntas abiertas marcadas con `[POR CONFIRMAR]` |
 | Reemplaza a | App HTML offline v1 (archivo único con SheetJS) |
@@ -224,12 +224,14 @@ Se retira porque la app no es un BI. La pantalla de Casos urgentes (US2) cumple 
 - **FR-020** La pantalla principal es **Casos urgentes**: fondo negro, título "CASOS" (blanco) / "URGENTES" (rojo) y un subtítulo con la fecha del reporte y la cantidad de FCP con casos.
 - **FR-021** Solo aparecen las FCP con al menos un indicador fuera de zona (§6.1).
 - **FR-022** Cada FCP se representa **solo con su código**, en tipografía display grande, dentro de una pila diagonal 3D (cerca abajo a la izquierda → lejos arriba a la derecha), ordenada por puntaje de urgencia (§7).
-- **FR-023** La intensidad del rojo de cada código es proporcional a su puntaje de urgencia, normalizado dentro del conjunto visible ("Mi área" o "Todas", con el filtro activo).
+- **FR-023** El color de cada código es proporcional a su puntaje de urgencia, normalizado dentro del conjunto visible ("Mi área" o "Todas", con el filtro activo). **Escala en prueba (16-dic):** de **rojo intenso** (lo más urgente) a **naranja** y **ámbar** (lo menos urgente); nunca llega al amarillo puro, para no confundirse con el verde lima de "sin problemas" (FR-085). Una opción por PC (*Configuración → Esta PC → Colores de urgencia*) permite volver a la escala de solo rojos.
 - **FR-024** Navegación: rueda, flechas en pantalla, ← → del teclado y deslizamiento táctil. Contador ("03 / 12") y línea de progreso roja.
 - **FR-025** Filtros: "Todos" + uno por cada indicador con casos (con su cantidad), y un selector "Mi área / Todas las FCP".
 - **FR-026** Sin casos → estado verde "Sin casos urgentes". Sin reporte → estado vacío según el rol.
 - **FR-027** Búsqueda global con `Ctrl+K` (FCP por nombre o código, participante por ID).
 - **FR-028** Al seleccionar un código se abre el **Foco de FCP** (FR-110 a FR-119). La lista de FCP queda como pantalla secundaria y también abre el Foco.
+- **FR-029** Casos urgentes (**Pila**) y FCP (**Círculos**) son dos vistas de la misma lista: un selector "Pila | Círculos", en el mismo lugar de ambas pantallas, cambia de una a otra **sin perder** "Mi área / Todas" ni el filtro de indicador. Cada PC recuerda la última vista elegida y entra a ella después de la bienvenida.
+- **FR-030** El Foco se abre **encima de la pantalla desde donde se abrió** (Pila, Círculos, Avance o Avisos): esa pantalla queda atenuada detrás y al cerrar el Foco se vuelve a ella, en la misma posición.
 
 ### Foco de FCP
 - **FR-110** Seleccionar un código abre el Foco: el código se centra y crece; los demás retroceden y se apagan.

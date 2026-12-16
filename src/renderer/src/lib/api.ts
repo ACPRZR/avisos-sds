@@ -68,6 +68,9 @@ export const api: Api = {
   exports: {
     pendings: (input) => unwrap(bridge.exports.pendings(input))
   },
+  ui: {
+    dimWindowControls: (dimmed) => unwrap(bridge.ui.dimWindowControls(dimmed))
+  },
   files: {
     pathForFile: (file) => bridge.files.pathForFile(file)
   }

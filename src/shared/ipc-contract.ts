@@ -71,6 +71,9 @@ export const IPC = {
   },
   exports: {
     pendings: 'exports:pendings'
+  },
+  ui: {
+    dimWindowControls: 'ui:dimWindowControls'
   }
 } as const
 
@@ -226,6 +229,10 @@ export interface Api {
   /** Exportar a Excel (US9). Devuelve el nombre del archivo guardado, o null si se canceló. */
   exports: {
     pendings(input: ExportInput): Promise<string | null>
+  }
+  /** Ventana: botones de Windows atenuados mientras hay un diálogo o panel abierto (solo visual). */
+  ui: {
+    dimWindowControls(dimmed: boolean): Promise<void>
   }
   /** Solo en el preload (no es IPC): ruta real de un archivo arrastrado. */
   files: {

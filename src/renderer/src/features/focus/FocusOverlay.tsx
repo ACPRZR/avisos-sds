@@ -34,6 +34,7 @@ import { useAppStore } from '@renderer/store/app-store'
 import { useViewStore } from '@renderer/store/view-store'
 import { SendNoticeDialog } from '../notices/SendNoticeDialog'
 import { useUrgentView } from '../urgent/useUrgentView'
+import { backLabel, focusBase, focusHref } from '@renderer/lib/focus-route'
 import { DetailPanel } from './DetailPanel'
 import { FcpSidePanel } from './FcpSidePanel'
 import { ParticipantBack, ParticipantPetal } from './ParticipantFace'
@@ -76,7 +77,7 @@ export function FocusOverlay(): React.JSX.Element {
   // Al cerrar se vuelve a donde se abrió (pila, lista de FCP o búsqueda).
   const location = useLocation()
   const navState = location.state as { from?: string; participant?: string } | null
-  const returnTo = navState?.from ?? '/'
+  const returnTo = navState?.from ?? (focusBase(location.pathname) || '/')
   // Desde Ctrl+K o el detalle se puede llegar con un participante ya elegido.
   const wantedParticipant = navState?.participant ?? null
   const view = useUrgentView()
@@ -242,7 +243,7 @@ export function FocusOverlay(): React.JSX.Element {
     if (position < 0 || !next) return
     setPmode(null)
     setIndex(position + delta)
-    navigate(`/foco/${next.code}`, { replace: true, state: { from: returnTo } })
+    navigate(focusHref(location.pathname, next.code), { replace: true, state: { from: returnTo } })
   }
 
   const onKeyDown = (e: KeyboardEvent): void => {
@@ -301,6 +302,7 @@ export function FocusOverlay(): React.JSX.Element {
       aria-label={`Foco de ${code}`}
       tabIndex={-1}
       className={cx(
+        'urgency-tint',
         styles.overlay,
         closing && styles.closing,
         detail && styles.withDetail,
@@ -311,7 +313,7 @@ export function FocusOverlay(): React.JSX.Element {
     >
       <div className={styles.bar}>
         <button type="button" className={styles.back} onClick={close}>
-          <ArrowLeft size={16} aria-hidden="true" /> Volver a casos urgentes
+          <ArrowLeft size={16} aria-hidden="true" /> {backLabel(location.pathname)}
         </button>
         {(position >= 0 || data) && (
           <div className={styles.nav}>

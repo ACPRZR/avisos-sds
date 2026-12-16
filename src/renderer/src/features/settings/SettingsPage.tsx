@@ -4,6 +4,7 @@ import { PillButton } from '@renderer/components/PillButton'
 import { api, errorMessage } from '@renderer/lib/api'
 import { formatNumber, shortDay } from '@renderer/lib/format'
 import { useAppStore } from '@renderer/store/app-store'
+import { useViewStore, type UrgencyScale } from '@renderer/store/view-store'
 import { toast } from '@renderer/store/toast-store'
 import { FcpPicker } from '../setup/FcpPicker'
 import { RulesEditor } from './RulesEditor'
@@ -134,9 +135,37 @@ function ProfileSection(): React.JSX.Element | null {
 /** Esta PC: ajustes locales (no se comparten). */
 function LocalSection(): React.JSX.Element | null {
   const reduce = useAppStore((s) => s.state?.prefs.reduceEffects ?? false)
+  const scale = useViewStore((s) => s.urgencyScale)
+  const setScale = useViewStore((s) => s.setUrgencyScale)
   const [error, setError] = useState<string | null>(null)
+  const scales: { value: UrgencyScale; label: string; hint: string }[] = [
+    {
+      value: 'heat',
+      label: 'Rojo → naranja → ámbar (en prueba)',
+      hint: 'Lo más urgente en rojo intenso; lo menos urgente, en ámbar.'
+    },
+    {
+      value: 'red',
+      label: 'Solo rojo (la de antes)',
+      hint: 'Todos en rojo; cambia solo la intensidad.'
+    }
+  ]
   return (
     <div className={styles.card}>
+      <fieldset className={styles.field}>
+        <legend className={styles.label}>Colores de urgencia (solo en esta PC)</legend>
+        {scales.map((s) => (
+          <label key={s.value} className={styles.check} title={s.hint}>
+            <input
+              type="radio"
+              name="urgency-scale"
+              checked={scale === s.value}
+              onChange={() => setScale(s.value)}
+            />
+            {s.label}
+          </label>
+        ))}
+      </fieldset>
       <label className={styles.check}>
         <input
           type="checkbox"

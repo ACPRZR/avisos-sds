@@ -140,7 +140,7 @@ export function ProgressPage(): React.JSX.Element | null {
                 <button
                   type="button"
                   className={styles.stuckItem}
-                  onClick={() => navigate(`/foco/${f.code}`, { state: { from: '/avance' } })}
+                  onClick={() => navigate(`/avance/foco/${f.code}`, { state: { from: '/avance' } })}
                 >
                   <span className={styles.code}>{f.code}</span>
                   <span>

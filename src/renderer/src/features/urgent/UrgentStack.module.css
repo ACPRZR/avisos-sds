@@ -10,10 +10,12 @@
     transform var(--dur-center) var(--ease-out-expo);
 }
 
-/* Foco abierto: los demás códigos retroceden y se apagan (plan §9.12, 0–200 ms). */
+/*
+ * Foco abierto: los demás códigos se apagan (plan §9.12, 0–200 ms). Solo opacidad: escalar la pila
+ * obligaba a redibujar todos los códigos (con su brillo) a la nueva escala → cuadros perdidos (T104).
+ */
 .dimmed {
   opacity: 0.08;
-  transform: scale(0.96);
   transition-duration: var(--dur-ui);
 }
 
@@ -37,13 +39,14 @@
      palabra ancha, no una foto como en la referencia, y con el paso original se encimaban. */
   transform: translate3d(calc(var(--k) * 9vw), calc(var(--k) * -10vh), calc(var(--k) * -200px))
     rotateY(-18deg);
+  /* La profundidad la da la transparencia. Antes también había desenfoque (blur) por nivel, pero
+     animarlo redibujaba cada código en cada cuadro (hasta 59 ms por cuadro, T104). */
   opacity: max(0.12, calc(1 - var(--k) * 0.14));
-  filter: blur(calc(max(var(--k), 0) * var(--depth-blur)));
-  /* Cada código empieza k × --stagger más tarde: la ola recorre la pila de adelante hacia atrás. */
+  /* Cada código empieza k × --stagger más tarde: la ola recorre la pila de adelante hacia atrás.
+     Solo transform y opacity: el compositor los mueve sin redibujar. */
   transition:
     transform var(--dur-step) var(--ease-out-expo) calc(var(--d) * var(--stagger)),
-    opacity var(--dur-step) var(--ease-out-expo) calc(var(--d) * var(--stagger)),
-    filter var(--dur-step) var(--ease-out-expo) calc(var(--d) * var(--stagger));
+    opacity var(--dur-step) var(--ease-out-expo) calc(var(--d) * var(--stagger));
   will-change: transform, opacity;
 }
 

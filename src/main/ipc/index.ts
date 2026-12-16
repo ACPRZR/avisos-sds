@@ -2,7 +2,9 @@ import { ipcMain } from 'electron'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { is } from '@electron-toolkit/utils'
-import type { z } from 'zod'
+import { z } from 'zod'
+import { IPC } from '@shared/ipc-contract'
+import { dimWindowControls } from '../window-controls'
 import type { AppContext } from '../context'
 import { createHandler, type HandlerEvent, type HandlerOptions } from './handler'
 import { registerConfig } from './config'
@@ -60,4 +62,8 @@ export function registerIpc(ctx: AppContext): void {
   registerNotes(ctx, register)
   registerConfig(ctx, register)
   registerExports(ctx, register)
+  // Solo visual: atenúa los botones de Windows mientras hay un diálogo o panel abierto (16-dic).
+  register(IPC.ui.dimWindowControls, z.tuple([z.boolean()]), ([dimmed]) =>
+    dimWindowControls(dimmed)
+  )
 }

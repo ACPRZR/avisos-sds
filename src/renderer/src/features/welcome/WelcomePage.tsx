@@ -30,7 +30,8 @@ export function WelcomePage(): React.JSX.Element {
     setLeaving(true)
     const finish = await circularReveal(bubbleRef.current.getBoundingClientRect())
     useViewStore.getState().setPlayEntry(true)
-    navigate('/')
+    // Entra a la última vista elegida en esta PC: Pila o Círculos (FR-029).
+    navigate(useViewStore.getState().layout === 'grid' ? '/fcps' : '/')
     finish()
   }
 

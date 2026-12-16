@@ -6,6 +6,12 @@ import { IPC } from '@shared/ipc-contract'
 import type { AppState } from '@shared/domain/types'
 import { AppContext } from './context'
 import { registerIpc } from './ipc'
+import {
+  dimWindowControls,
+  TITLEBAR_HEIGHT,
+  TITLEBAR_OVERLAY_BG,
+  TITLEBAR_SYMBOLS
+} from './window-controls'
 import { applyAppSecurity } from './security'
 import { resolveIdentity } from './services/identity'
 import { createLogger } from './services/logger'
@@ -21,13 +27,9 @@ if (DEV_OVERRIDES && process.env['INDICADORES_USERDATA']) {
 app.commandLine.appendSwitch('lang', 'es-PE')
 
 // La ventana nativa necesita colores literales. Deben coincidir con tokens.css (plan §9.9):
-// --bg-0 = #000000 (fondo, evita el destello blanco) · --text-2 = #a9aeab (botones de la barra)
-// --titlebar-h = 40px.
+// --bg-0 = #000000 (fondo, evita el destello blanco). Los de los botones de Windows están en
+// window-controls.ts.
 const WINDOW_BG = '#000000'
-// Botones de Windows sin fondo propio: sobre la foto de bienvenida no aparece un rectángulo negro.
-const TITLEBAR_OVERLAY_BG = '#00000000'
-const TITLEBAR_SYMBOLS = '#f4f5f4' // --text-1: se lee sobre la foto y sobre negro
-const TITLEBAR_HEIGHT = 40
 
 /** Registro técnico en userData/logs: solo códigos y valores seguros, nunca datos personales (FR-091, T073). */
 const log = createLogger(join(app.getPath('userData'), 'logs'), { echo: is.dev })
@@ -67,6 +69,9 @@ function createWindow(title: string): void {
       spellcheck: false
     }
   })
+
+  // Si la página se recarga con un diálogo abierto, los botones de Windows vuelven a su color.
+  win.webContents.on('did-finish-load', () => dimWindowControls(false))
 
   // El título de la página no reemplaza al de la ventana (en desarrollo muestra quién es).
   win.on('page-title-updated', (event) => event.preventDefault())

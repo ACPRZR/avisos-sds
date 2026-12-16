@@ -1,0 +1,18 @@
+.host {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.scroller {
+  height: 100%;
+  overflow-y: auto;
+  transition: opacity var(--dur-ui) var(--ease-out-expo);
+}
+
+/* Con el Foco abierto, la pantalla de atrás se aparta (como la Pila, plan §9.12). */
+.dimmed {
+  /* Solo opacidad: cambiar overflow quitaba la barra de scroll y movía todo unos píxeles (T104).
+     El scroll y los clics quedan bloqueados por el atributo inert. */
+  opacity: 0.1;
+}
