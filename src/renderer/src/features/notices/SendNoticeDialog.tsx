@@ -17,12 +17,28 @@ import styles from './Notices.module.css'
  * Se monta solo mientras está abierto, así cada apertura empieza limpia.
  */
 
-type Props = { fcpCode: string; participantIds?: string[]; onClose: () => void }
+type Props = {
+  fcpCode: string
+  /** Aviso por FCP: participantes elegidos en el detalle. */
+  participantIds?: string[]
+  /** Aviso por participante (FR-124), desde la vista por participante. */
+  participantId?: string
+  onClose: () => void
+}
 
 type Loaded = { key: string; preview: NoticePreview | null; error: string | null }
 
-export function SendNoticeDialog({ fcpCode, participantIds, onClose }: Props): React.JSX.Element {
-  const templates = useAppStore((s) => s.state?.templates)
+export function SendNoticeDialog({
+  fcpCode,
+  participantIds,
+  participantId,
+  onClose
+}: Props): React.JSX.Element {
+  const allTemplates = useAppStore((s) => s.state?.templates)
+  // Solo las plantillas del tipo de aviso que se está armando (FCP o participante).
+  const templates = allTemplates?.filter(
+    (t) => (t.kind === 'participant') === (participantId !== undefined)
+  )
   const readOnly = useAppStore((s) => s.state?.sync.readOnly ?? false)
   const [templateId, setTemplateId] = useState<string | undefined>(undefined)
   const [reload, setReload] = useState(0)
@@ -35,12 +51,16 @@ export function SendNoticeDialog({ fcpCode, participantIds, onClose }: Props): R
   const [error, setError] = useState<string | null>(null)
 
   const idsKey = (participantIds ?? []).join('\n')
-  const key = `${fcpCode}|${templateId ?? ''}|${idsKey}|${reload}`
+  const key = `${fcpCode}|${participantId ?? ''}|${templateId ?? ''}|${idsKey}|${reload}`
 
   useEffect(() => {
     let alive = true
     api.notices
-      .preview(fcpCode, { templateId, participantIds: idsKey ? idsKey.split('\n') : [] })
+      .preview(fcpCode, {
+        templateId,
+        participantIds: idsKey ? idsKey.split('\n') : [],
+        participantId
+      })
       .then((preview) => {
         if (alive) setLoaded({ key, preview, error: null })
       })
@@ -50,7 +70,7 @@ export function SendNoticeDialog({ fcpCode, participantIds, onClose }: Props): R
     return () => {
       alive = false
     }
-  }, [fcpCode, templateId, idsKey, key])
+  }, [fcpCode, participantId, templateId, idsKey, key])
 
   const current = loaded?.key === key ? loaded : null
   const preview = current?.preview ?? null
@@ -84,7 +104,8 @@ export function SendNoticeDialog({ fcpCode, participantIds, onClose }: Props): R
       const result = await api.notices.send({
         fcpCode,
         templateId: preview.templateId,
-        message: message.trim()
+        message: message.trim(),
+        ...(participantId ? { participantId } : {})
       })
       toast(
         result.opened
@@ -106,7 +127,7 @@ export function SendNoticeDialog({ fcpCode, participantIds, onClose }: Props): R
     <Dialog
       open
       onClose={onClose}
-      title={`Aviso a ${fcpCode}`}
+      title={participantId ? `Aviso por ${participantId}` : `Aviso a ${fcpCode}`}
       actions={
         <>
           <PillButton onClick={onClose}>Cancelar</PillButton>
@@ -129,8 +150,9 @@ export function SendNoticeDialog({ fcpCode, participantIds, onClose }: Props): R
           <>
             {preview.recent && (
               <p className={styles.warning} role="status">
-                {preview.recent.byName} ya envió un aviso a esta FCP {timeAgo(preview.recent.at)}.
-                Revisa antes de enviar otro.
+                {preview.recent.byName} ya envió un aviso{' '}
+                {participantId ? 'por este participante' : 'a esta FCP'}{' '}
+                {timeAgo(preview.recent.at)}. Revisa antes de enviar otro.
               </p>
             )}
 

@@ -19,6 +19,8 @@ export type NoticeView = {
   byName: string
   machine: string
   fcpCode: string
+  /** Aviso por participante (FR-124); `null` = aviso por FCP. */
+  participantId: string | null
   phone: string
   templateId: string
   message: string
@@ -86,6 +88,7 @@ export function buildNoticeViews(
       byName: name(n.by),
       machine: n.machine,
       fcpCode: n.fcpCode,
+      participantId: n.participantId ?? null,
       phone: n.phone,
       templateId: n.templateId,
       message: n.message,
@@ -98,10 +101,12 @@ export function buildNoticeViews(
     }))
 }
 
-/** Último aviso NO anulado por FCP. */
+/** Último aviso NO anulado por FCP. Los avisos por participante (FR-124) no cuentan aquí. */
 export function lastNoticeByFcp(notices: NoticeView[]): Map<string, NoticeView> {
   const out = new Map<string, NoticeView>()
-  for (const n of notices) if (!n.voided && !out.has(n.fcpCode)) out.set(n.fcpCode, n)
+  for (const n of notices) {
+    if (!n.voided && !n.participantId && !out.has(n.fcpCode)) out.set(n.fcpCode, n)
+  }
   return out
 }
 

@@ -88,8 +88,13 @@ export function FocusOverlay(): React.JSX.Element {
   const [loaded, setLoaded] = useState<{ key: string; data: FocusData | null } | null>(null)
   const [detailState, setDetailState] = useState<{ code: string; id: IndicatorId } | null>(null)
   const [closing, setClosing] = useState(false)
-  // Diálogo "Enviar aviso" y participantes agregados desde el detalle (también por FCP).
-  const [notice, setNotice] = useState<{ code: string; ids: string[] } | null>(null)
+  // Diálogo "Enviar aviso": por FCP (con participantes agregados desde el detalle) o, desde la
+  // vista por participante, aviso por participante (FR-124).
+  const [notice, setNotice] = useState<{
+    code: string
+    ids: string[]
+    participant?: string
+  } | null>(null)
   // Panel de contacto y notas (US5), asociado a su FCP como el resto del estado del Foco.
   const [panelFor, setPanelFor] = useState<string | null>(null)
   const [pmode, setPmode] = useState<ParticipantMode | null>(null)
@@ -113,13 +118,18 @@ export function FocusOverlay(): React.JSX.Element {
   const setDetail = (id: IndicatorId | null): void => setDetailState(id ? { code, id } : null)
   const noticeOpen = notice?.code === code
   const picked = noticeOpen ? notice.ids : []
+  const noticeParticipant = noticeOpen ? notice.participant : undefined
   const canNotice = !readOnly && !!summary && summary.total > 0
   const progress = summary?.progress ?? null
   const openNotice = (ids: string[] = []): void =>
     setNotice({ code, ids: [...new Set([...picked, ...ids])] })
+  const openParticipantNotice = (participant: string): void =>
+    setNotice({ code, ids: [], participant })
 
   // Vista por participante: el centro gira y, a mitad del giro, cambian el tema y los pétalos.
   const pActive = pmode?.code === code ? pmode : null
+  const noticeFromView = (): void =>
+    flipped && pActive ? openParticipantNotice(pActive.view.participantId) : openNotice()
   const flipped = !!pActive && !pActive.leaving
   const green = !!pActive?.green
   const atHalfFlip = (fn: () => void): void => {
@@ -443,7 +453,7 @@ export function FocusOverlay(): React.JSX.Element {
             <CircleButton
               label="Enviar aviso por WhatsApp"
               icon={<MessageCircle size={18} />}
-              onClick={() => openNotice()}
+              onClick={noticeFromView}
               disabled={!canNotice}
             />
             <CircleButton
@@ -521,7 +531,7 @@ export function FocusOverlay(): React.JSX.Element {
             <PillButton
               variant="primary"
               icon={<Send size={16} />}
-              onClick={() => openNotice(flipped && pActive ? [pActive.view.participantId] : [])}
+              onClick={noticeFromView}
               disabled={!canNotice}
             >
               Enviar aviso
@@ -544,7 +554,12 @@ export function FocusOverlay(): React.JSX.Element {
       {panelFor === code && <FcpSidePanel code={code} onClose={() => setPanelFor(null)} />}
 
       {noticeOpen && (
-        <SendNoticeDialog fcpCode={code} participantIds={picked} onClose={() => setNotice(null)} />
+        <SendNoticeDialog
+          fcpCode={code}
+          participantIds={picked}
+          participantId={noticeParticipant}
+          onClose={() => setNotice(null)}
+        />
       )}
     </div>
   )

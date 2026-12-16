@@ -79,7 +79,9 @@ export const TemplateSchema = z.object({
   id: z.string().min(1).max(40),
   name: z.string().trim().min(1).max(80),
   body: z.string().min(1).max(4000),
-  isDefault: z.boolean()
+  isDefault: z.boolean(),
+  /** "participant" = aviso por participante (FR-124); sin valor = aviso por FCP. */
+  kind: z.literal('participant').optional()
 })
 
 export const TemplatesSchema = z.object({ ...configBase, templates: z.array(TemplateSchema) })
@@ -152,6 +154,8 @@ export const AppEventSchema = z.discriminatedUnion('type', [
     phone: z.string().regex(/^\d{8,15}$/),
     templateId: z.string().min(1),
     message: z.string().min(1).max(4000),
+    /** Aviso por participante (FR-124): no cuenta como último aviso de la FCP. */
+    participantId: z.string().min(1).max(40).optional(),
     photo: z.object({
       reportId: ReportIdSchema,
       keys: z.array(z.string()), // `${indicatorId}|${participantId}`

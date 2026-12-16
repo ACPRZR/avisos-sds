@@ -1,5 +1,5 @@
 import { buildState, sortReports } from '@shared/domain/build-state'
-import { defaultSettings, defaultTemplates } from '@shared/domain/defaults'
+import { defaultSettings, defaultTemplates, upgradeTemplates } from '@shared/domain/defaults'
 import {
   ManifestSchema,
   SettingsSchema,
@@ -98,7 +98,7 @@ export class StateService {
     )
     const templates = await this.readConfig(
       'templates',
-      () => readJson(paths.templates, TemplatesSchema),
+      async () => upgradeTemplates(await readJson(paths.templates, TemplatesSchema)),
       () => defaultTemplates(stamp)
     )
     const users = await this.readConfig(

@@ -88,7 +88,13 @@ export type { NoticePreview }
 /** Resultado de enviar: el aviso ya quedó registrado; `opened` dice si WhatsApp se abrió. */
 export type NoticeSendResult = { noticeId: string; opened: boolean }
 
-export type NoticeSendInput = { fcpCode: string; templateId: string; message: string }
+export type NoticeSendInput = {
+  fcpCode: string
+  templateId: string
+  message: string
+  /** Aviso por participante (FR-124). */
+  participantId?: string
+}
 
 /** Resultado de la búsqueda de participantes (Ctrl+K). */
 export type ParticipantHit = { participantId: string; fcpCode: string; indicators: IndicatorId[] }
@@ -196,7 +202,7 @@ export interface Api {
     /** Mensaje armado con la plantilla, número normalizado y advertencia de aviso reciente. */
     preview(
       fcpCode: string,
-      opts?: { templateId?: string; participantIds?: string[] }
+      opts?: { templateId?: string; participantIds?: string[]; participantId?: string }
     ): Promise<NoticePreview>
     /** Registra el aviso (con la foto de atrasos) y DESPUÉS abre WhatsApp. */
     send(input: NoticeSendInput): Promise<NoticeSendResult>

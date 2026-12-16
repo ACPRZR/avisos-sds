@@ -54,18 +54,36 @@ const readRev = async (file: string): Promise<number> =>
 
 describe('config.* (T064)', () => {
   const template = { id: 'default', name: 'Aviso', body: 'Hola {contacto}', isDefault: true }
+  const forParticipant = {
+    id: 'participante',
+    name: 'Aviso por participante',
+    body: '{pendientes_participante}',
+    isDefault: false,
+    kind: 'participant' as const
+  }
 
   it('guarda con la rev esperada y la sube en 1', async () => {
-    await call(IPC.config.saveTemplates, [template], 1)
+    await call(IPC.config.saveTemplates, [template, forParticipant], 1)
     expect(await readRev(spacePaths(dir).templates)).toBe(2)
     expect(reload).toHaveBeenCalled()
   })
 
   it('si otra persona guardó antes (rev distinta), NO sobrescribe y avisa', async () => {
-    await expect(call(IPC.config.saveTemplates, [template], 7)).rejects.toMatchObject({
+    await expect(
+      call(IPC.config.saveTemplates, [template, forParticipant], 7)
+    ).rejects.toMatchObject({
       code: 'conflict'
     })
     expect(await readRev(spacePaths(dir).templates)).toBe(1)
+  })
+
+  it('FR-124: sin la plantilla del aviso por participante no se guarda', async () => {
+    await expect(call(IPC.config.saveTemplates, [template], 1)).rejects.toMatchObject({
+      code: 'invalid_input'
+    })
+    await expect(
+      call(IPC.config.saveTemplates, [template, { ...forParticipant, isDefault: true }], 1)
+    ).rejects.toMatchObject({ code: 'invalid_input' })
   })
 
   it('no se puede quedar sin admin activo', async () => {

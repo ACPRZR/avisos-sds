@@ -17,12 +17,31 @@ import styles from './Settings.module.css'
 const VARIABLES = [
   ['{contacto}', 'Nombre del contacto'],
   ['{fcp}', 'Código de la FCP'],
+  ['{zona}', 'Zona de la FCP'],
   ['{fecha_reporte}', 'Fecha del reporte'],
   ['{total}', 'Casos fuera de zona'],
   ['{detalle}', 'Una línea por indicador'],
   ['{participantes}', 'Participantes elegidos en el detalle'],
   ['{usuario}', 'Tu nombre']
 ] as const
+
+/** Aviso por participante (FR-124). */
+const PARTICIPANT_VARIABLES = [
+  ['{participante}', 'ID completo del participante'],
+  ['{pendientes_participante}', 'Sus pendientes, con el dato clave de cada uno'],
+  ['{fcp}', 'Código de la FCP'],
+  ['{zona}', 'Zona de la FCP'],
+  ['{contacto}', 'Nombre del contacto'],
+  ['{usuario}', 'Tu nombre']
+] as const
+
+/** El editor no tiene los pendientes del reporte: la vista previa usa un ejemplo (ID sin dígitos). */
+const SAMPLE_PENDINGS = [
+  '• Cartas relacionales: 1 en atraso',
+  '   – Carta C0000000000: venció el 14 de agosto (120 días de atraso)',
+  '• No escribe hace 9 meses',
+  '• Regalo por vencer: abierto hace 45 días (Cumpleaños)'
+].join('\n')
 
 const newId = (): string => `t-${Date.now().toString(36)}`
 
@@ -42,6 +61,7 @@ export function TemplatesEditor(): React.JSX.Element | null {
 
   const templates = draft ?? state.templates
   const selected = templates.find((t) => t.id === selectedId) ?? templates[0]
+  const isParticipant = selected.kind === 'participant'
   const update = (patch: Partial<Template>): void =>
     setDraft(templates.map((t) => (t.id === selected.id ? { ...t, ...patch } : t)))
 
@@ -65,11 +85,15 @@ export function TemplatesEditor(): React.JSX.Element | null {
     ? renderTemplate(selected.body, {
         contacto: fcp.contact?.name || 'equipo',
         fcp: fcp.code,
+        zona: fcp.zona,
         fecha_reporte: state.current
           ? formatReportDate(state.current.cutoffDate ?? state.current.loadedAt)
           : '',
         usuario: state.me.displayName,
-        counts
+        counts,
+        more: isParticipant
+          ? { participante: `${fcp.code}XXXXX`, pendientes_participante: SAMPLE_PENDINGS }
+          : undefined
       }).replace(/\n?\{participantes\}/g, '')
     : 'Publica un reporte para ver la vista previa con una FCP real.'
 
@@ -86,6 +110,9 @@ export function TemplatesEditor(): React.JSX.Element | null {
             <option key={t.id} value={t.id}>
               {t.name}
               {t.isDefault ? ' (la de siempre)' : ''}
+              {t.kind === 'participant' && !/participante/i.test(t.name)
+                ? ' (por participante)'
+                : ''}
             </option>
           ))}
         </select>
@@ -95,7 +122,7 @@ export function TemplatesEditor(): React.JSX.Element | null {
             const t = {
               id: newId(),
               name: 'Nueva plantilla',
-              body: selected.body,
+              body: isParticipant ? '{detalle}' : selected.body,
               isDefault: false
             }
             setDraft([...templates, t])
@@ -111,8 +138,14 @@ export function TemplatesEditor(): React.JSX.Element | null {
             setDraft(templates.filter((t) => t.id !== selected.id))
             setSelectedId(null)
           }}
-          disabled={selected.isDefault || templates.length <= 1}
-          title={selected.isDefault ? 'La plantilla de siempre no se puede borrar' : undefined}
+          disabled={selected.isDefault || isParticipant || templates.length <= 1}
+          title={
+            selected.isDefault
+              ? 'La plantilla de siempre no se puede borrar'
+              : isParticipant
+                ? 'La plantilla del aviso por participante no se puede borrar'
+                : undefined
+          }
         >
           Borrar
         </PillButton>
@@ -128,16 +161,26 @@ export function TemplatesEditor(): React.JSX.Element | null {
             onChange={(e) => update({ name: e.target.value })}
           />
         </label>
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            checked={selected.isDefault}
-            onChange={() =>
-              setDraft(templates.map((t) => ({ ...t, isDefault: t.id === selected.id })))
-            }
-          />
-          Usar esta plantilla por defecto
-        </label>
+        {isParticipant ? (
+          <p className={styles.hint}>
+            Se usa al enviar un aviso desde la vista por participante del Foco.
+          </p>
+        ) : (
+          <label className={styles.check}>
+            <input
+              type="checkbox"
+              checked={selected.isDefault}
+              onChange={() =>
+                setDraft(
+                  templates.map((t) =>
+                    t.kind === 'participant' ? t : { ...t, isDefault: t.id === selected.id }
+                  )
+                )
+              }
+            />
+            Usar esta plantilla por defecto
+          </label>
+        )}
         <label className={styles.field}>
           <span className={styles.label}>Mensaje</span>
           <textarea
@@ -149,7 +192,7 @@ export function TemplatesEditor(): React.JSX.Element | null {
           />
         </label>
         <div className={styles.chips} aria-label="Insertar variable">
-          {VARIABLES.map(([v, help]) => (
+          {(isParticipant ? PARTICIPANT_VARIABLES : VARIABLES).map(([v, help]) => (
             <button
               key={v}
               type="button"

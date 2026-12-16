@@ -137,7 +137,8 @@ Cada historia se puede probar sola, sin depender de las siguientes.
 12. **Cuando** elijo un participante, **entonces** el círculo central gira 180° como una moneda: atrás aparecen su ID y un anillo de **completitud** ("4 de 6 al día"), sin urgencia, y el rojo de la vista pasa a verde.
 13. **Entonces** cada indicador muestra lo que le falta a ese participante (cuántos casos y el peor atraso, o "por vencer") o "Al día" con un verde tenue; el atraso se dice con texto, no con rojo.
 14. **Cuando** presiono Esc o "Ver la FCP", **entonces** el círculo gira de vuelta y regresa la vista de la FCP; ← → (otra FCP) también la cierra.
-15. **Atajos:** el ID de una fila del detalle y un resultado de participante en Ctrl+K abren directamente esta vista; "Enviar aviso" desde ella incluye a ese participante en el mensaje.
+15. **Atajos:** el ID de una fila del detalle y un resultado de participante en Ctrl+K abren directamente esta vista; "Enviar aviso" desde ella envía un **aviso por participante** (escenario 16).
+16. **Cuando** envío un aviso desde la vista por participante, **entonces** el mensaje habla solo de ese participante: su ID completo y una línea por indicador con su dato clave (cartas con su ID completo y vencimiento, meses sin escribir, última revisión, tipo de regalo), primero lo atrasado y luego lo por vencer. No repite el resumen de la FCP. Queda registrado como aviso por ese participante: no cuenta como "último aviso" de la FCP ni dispara su advertencia.
 
 ### US3 — Enviar un aviso por WhatsApp (P1)
 *Como usuario, quiero preparar y enviar un aviso a un FCP en un clic, con el mensaje ya armado, para ahorrar tiempo y no equivocarme.*
@@ -244,6 +245,7 @@ Se retira porque la app no es un BI. La pantalla de Casos urgentes (US2) cumple 
 - **FR-120** Vista por participante dentro del Foco: búsqueda por los últimos dígitos del ID (el prefijo de la FCP ya está puesto), con coincidencias en vivo y selección automática si queda una sola.
 - **FR-121** Al elegir un participante, el centro gira 180° y la vista cambia del tono de urgencia (rojo) al de completitud (verde). El centro muestra el ID y el anillo "N de M al día"; no muestra urgencia.
 - **FR-122** Cada indicador muestra el estado del participante: **atrasado** (fuera de zona: casos y peor atraso), **por vencer** (pendiente aún en zona) o **al día**. Si el participante tiene "Act. patrocinados" no se muestra "Act. no patrocinados", y al revés.
+- **FR-124** Aviso por participante (16-dic): plantilla propia (`{participante}`, `{pendientes_participante}`), editable en Configuración → Plantillas, una sola y no se borra. Líneas: cartas "N en atraso" (+ "M por vencer") con hasta 5 cartas "– Carta <ID completo>: venció el <fecha> (<n> días de atraso)" o "vence el <fecha>", y "y N más"; "No escribe hace N meses"; "Actualización: última revisión el <fecha> (N meses[, atraso excesivo])"; "Regalo: abierto hace N días (<subtipo o tipo>)". Lo por vencer lleva "por vencer". Fechas con año solo si no es el del reporte. Sin nombres ni montos. El evento `notice_sent` guarda `participantId` y la foto solo de ese participante; la advertencia de aviso reciente es por participante.
 - **FR-123** Un participante que no aparece en el reporte no tiene pendientes en ninguna hoja: la app lo dice ("no aparece en el reporte de esta FCP") en vez de mostrar una vista vacía.
 
 ### Avisos
@@ -384,15 +386,30 @@ PE0695 tiene 132 casos (el número más alto del área), pero casi todos son car
 ## 8. Plantillas de mensaje
 
 - El admin define una o más plantillas; una queda como predeterminada.
-- Variables: `{contacto}`, `{fcp}`, `{fecha_reporte}`, `{total}`, `{detalle}` (una línea por indicador con pendientes > 0), `{usuario}`.
-- Plantilla inicial sugerida (editable):
+- Variables: `{contacto}`, `{fcp}`, `{zona}` (zona de la FCP en `Lista (no borrar)`), `{fecha_reporte}`, `{total}`, `{detalle}` (una línea por indicador con pendientes > 0), `{participantes}`, `{usuario}`.
+- `{detalle}` usa los nombres del aviso: Participantes que no escriben · Cartas relacionales pendientes · Cartas de presentación pendientes · Actualización de patrocinados · Actualización de no patrocinados · Regalos.
+- Plantilla inicial (texto del equipo SDS, 16-dic; editable):
 
 ```
-Hola {contacto}, le saluda {usuario} del equipo SDS.
-Según el reporte del {fecha_reporte}, el FCP {fcp} tiene {total} pendientes:
+¡Hola, prójimo! Le saluda {usuario}, asociado de apoyo de la zona {zona} 😊
+Revisando los pendientes de cada FCP, notamos que a la fecha, la {fcp} tiene los siguientes:
+
 {detalle}
-¿Nos ayuda a ponerlos al día? ¡Gracias!
+
+Le pido su apoyo para avanzar con los pendientes y hacerme saber si necesita soporte en algún proceso, estoy para servirle 🙌
 ```
+
+- **Aviso por participante** (FR-124; desde la vista por participante del Foco). Plantilla inicial (texto del equipo SDS, 16-dic; editable):
+
+```
+¡Hola, prójimo! Estamos revisando los atrasos de la FCP y notamos lo siguiente sobre el participante {participante}:
+
+{pendientes_participante}
+
+¿Podría comentarnos si el participante se encuentra asistiendo con regularidad al programa? En caso requiera usted de apoyo para regularizar algún pendiente, no dude en contactarme
+```
+
+- Si un espacio de datos aún tiene la plantilla inicial anterior **sin editar**, la app la muestra y la usa ya con el texto nuevo (solo al leer; queda guardada cuando el admin guarde). Una plantilla editada por el admin se respeta.
 
 - ¿Un mensaje por FCP con todos los indicadores, o uno por indicador? Se asume **uno por FCP**. `[POR CONFIRMAR]`
 

@@ -281,7 +281,7 @@ Funciones de dominio (todas con pruebas):
 | `computeUrgency(fcps, settings)` | `urgency.ts` | Spec §7: A; V por **porción de cada indicador** (todos pesan igual); U; intensidad normalizada en el conjunto visible; orden de la pila |
 | `computeNoticeProgress(notice, reports, snapshots)` | `progress.ts` | Primer reporte con `loadedAt > notice.at`; resueltos = claves de la foto que ya no están; los pendientes a nivel FCP se comparan por cantidad: `max(0, foto − actual)` |
 | `normalizePhone(raw, countryCode)` | `phone.ts` | Solo dígitos; 9 dígitos que empiezan con 9 → anteponer código; válido si tiene entre 11 y 15 dígitos |
-| `renderTemplate(body, vars)` | `template.ts` | Reemplaza `{var}`; `{detalle}` = `• <Indicador>: <n>` por cada indicador con n > 0 |
+| `renderTemplate(body, vars)` | `template.ts` | Reemplaza `{var}`; `{detalle}` = `• <Indicador>: <n>` por cada indicador con n > 0, con el nombre del aviso (`INDICATOR_LABELS[id].notice`); `{zona}` = zona de la FCP |
 | `buildWhatsAppUrl(phone, text)` | `phone.ts` | `https://wa.me/${phone}?text=${encodeURIComponent(text)}` |
 | `resolveContacts(events)` | `build-state.ts` | Último `contact_updated` por `at` (desempate por `id`) |
 | `buildState(input)` | `build-state.ts` | Une todo lo anterior y ordena los FCP |
@@ -707,7 +707,10 @@ Utilidades de movimiento en `src/renderer/src/motion/`: `circularReveal()` (WAAP
 
 ---
 
-#### 9.12.1 Vista por participante (v0.7, FR-120–FR-123)
+#### 9.12.1 Vista por participante (v0.7, FR-120–FR-124)
+
+**Aviso por participante (FR-124, 16-dic).** `composeNotice({ participantId })` usa la plantilla `kind: "participant"` y `participantNoticeLines` (dominio puro, `notice-compose.ts`). Para poder dar el ID de la carta, la fecha y el tipo de regalo también de lo **por vencer**, el importador guarda en los casos en zona solo `letterId`, `dueDate`, `lastReviewDate`, `giftType` y `giftSubType` (ningún nombre ni estado; plan §2.5). Con un reporte anterior a este cambio, lo por vencer sale sin ID (la fecha se calcula del atraso). `notice_sent.participantId` (opcional): el aviso no cuenta como último aviso de la FCP; la foto lleva solo las claves de ese participante.
+
 
 - **Datos:** `FocusData.roster` = ID de los participantes de la FCP que aparecen en el reporte (en zona o no). `focus.participant(code, id)` devuelve `ParticipantView` (función pura `buildParticipantView` sobre el snapshot): por indicador activo, estado `late | due | clear`, cantidad y peor atraso.
 - **Búsqueda:** `matchBySuffix(roster, dígitos)`: IDs que terminan en lo escrito (o que empiezan, si se escribe el ID completo). Una sola coincidencia → se elige.

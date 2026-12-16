@@ -88,9 +88,13 @@ export function registerConfig(ctx: AppContext, register: Register): void {
     async ([templates, expectedRev]) => {
       if (new Set(templates.map((t) => t.id)).size !== templates.length)
         throw new AppError('invalid_input', 'Hay dos plantillas con el mismo identificador.')
-      const defaults = templates.filter((t) => t.isDefault).length
-      if (defaults !== 1)
+      const forFcp = templates.filter((t) => t.kind !== 'participant')
+      if (forFcp.filter((t) => t.isDefault).length !== 1)
         throw new AppError('invalid_input', 'Marca exactamente una plantilla como la de siempre.')
+      // FR-124: una sola plantilla de aviso por participante, que nunca es "la de siempre".
+      const forParticipant = templates.filter((t) => t.kind === 'participant')
+      if (forParticipant.length !== 1 || forParticipant[0].isDefault)
+        throw new AppError('invalid_input', 'Debe haber una plantilla de aviso por participante.')
       await save(paths().templates, TemplatesSchema, expectedRev, { templates })
     },
     { admin: true, write: true }

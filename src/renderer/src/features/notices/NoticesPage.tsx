@@ -36,7 +36,8 @@ export function NoticesPage(): React.JSX.Element | null {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [voiding, setVoiding] = useState<NoticeView | null>(null)
-  const [sendFor, setSendFor] = useState<string | null>(null)
+  // Avisar otra vez: a la FCP o, si fue un aviso por participante (FR-124), por ese participante.
+  const [sendFor, setSendFor] = useState<{ code: string; participant?: string } | null>(null)
 
   const people = useMemo(() => {
     const byUser = new Map<string, string>()
@@ -50,7 +51,9 @@ export function NoticesPage(): React.JSX.Element | null {
       (n) =>
         (!user || n.by === user) &&
         (range === 'all' || isWithinDays(n.at, Number(range))) &&
-        (!q || normalizeText(n.fcpCode).includes(q))
+        (!q ||
+          normalizeText(n.fcpCode).includes(q) ||
+          normalizeText(n.participantId ?? '').includes(q))
     )
   }, [state?.notices, user, range, query])
 
@@ -119,13 +122,23 @@ export function NoticesPage(): React.JSX.Element | null {
                 <span className={styles.cases}>
                   {formatNumber(n.photo.cases)} {n.photo.cases === 1 ? 'caso' : 'casos'}
                 </span>
-                <span className={styles.snippet}>{n.message.split('\n')[0]}</span>
+                <span className={styles.snippet}>
+                  {n.participantId
+                    ? `Aviso por el participante ${n.participantId}`
+                    : n.message.split('\n')[0]}
+                </span>
               </button>
               <div className={styles.itemActions}>
                 <CircleButton
-                  label={`Avisar otra vez a ${n.fcpCode}`}
+                  label={
+                    n.participantId
+                      ? `Avisar otra vez por ${n.participantId}`
+                      : `Avisar otra vez a ${n.fcpCode}`
+                  }
                   icon={<Send size={16} />}
-                  onClick={() => setSendFor(n.fcpCode)}
+                  onClick={() =>
+                    setSendFor({ code: n.fcpCode, participant: n.participantId ?? undefined })
+                  }
                   disabled={state.sync.readOnly}
                 />
                 {canVoid(n) && (
@@ -157,7 +170,13 @@ export function NoticesPage(): React.JSX.Element | null {
       )}
 
       {voiding && <VoidDialog notice={voiding} onClose={() => setVoiding(null)} />}
-      {sendFor && <SendNoticeDialog fcpCode={sendFor} onClose={() => setSendFor(null)} />}
+      {sendFor && (
+        <SendNoticeDialog
+          fcpCode={sendFor.code}
+          participantId={sendFor.participant}
+          onClose={() => setSendFor(null)}
+        />
+      )}
     </div>
   )
 }

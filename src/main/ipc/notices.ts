@@ -26,7 +26,8 @@ export function registerNotices(ctx: AppContext, register: Register): void {
       z
         .object({
           templateId: z.string().max(40).optional(),
-          participantIds: z.array(ParticipantIdInputSchema).max(500).optional()
+          participantIds: z.array(ParticipantIdInputSchema).max(500).optional(),
+          participantId: ParticipantIdInputSchema.optional()
         })
         .optional()
     ]),
@@ -39,9 +40,17 @@ export function registerNotices(ctx: AppContext, register: Register): void {
         fcpCode,
         templateId: opts?.templateId,
         participantIds: opts?.participantIds,
+        participantId: opts?.participantId,
         now: new Date().toISOString()
       })
-      if (!preview) throw new AppError('not_found', `No encontré la FCP ${fcpCode}.`)
+      if (!preview) {
+        throw new AppError(
+          'not_found',
+          opts?.participantId
+            ? `${opts.participantId} no tiene pendientes en el reporte actual de ${fcpCode}.`
+            : `No encontré la FCP ${fcpCode}.`
+        )
+      }
       return preview
     }
   )
@@ -52,7 +61,8 @@ export function registerNotices(ctx: AppContext, register: Register): void {
       z.object({
         fcpCode: FcpCodeInputSchema,
         templateId: z.string().min(1).max(40),
-        message: z.string().trim().min(1).max(4000)
+        message: z.string().trim().min(1).max(4000),
+        participantId: ParticipantIdInputSchema.optional()
       })
     ]),
     async ([input]): Promise<NoticeSendResult> => {
@@ -68,6 +78,16 @@ export function registerNotices(ctx: AppContext, register: Register): void {
       }
 
       const snapshot = await ctx.snapshot(state.current.id)
+      const { participantId } = input
+      if (
+        participantId &&
+        !snapshot.pendings.some((p) => p.fcpCode === fcp.code && p.participantId === participantId)
+      ) {
+        throw new AppError(
+          'invalid_input',
+          `${participantId} no está en el reporte de ${fcp.code}.`
+        )
+      }
       const event = {
         ...ctx.eventBase(),
         type: 'notice_sent' as const,
@@ -75,7 +95,8 @@ export function registerNotices(ctx: AppContext, register: Register): void {
         phone: phone.phone,
         templateId: input.templateId,
         message: input.message,
-        photo: buildPhoto(snapshot, input.fcpCode)
+        ...(participantId ? { participantId } : {}),
+        photo: buildPhoto(snapshot, input.fcpCode, participantId)
       }
       await ctx.eventLog.append(event)
       await ctx.reload()

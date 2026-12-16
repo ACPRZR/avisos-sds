@@ -36,12 +36,64 @@ export function defaultSettings({ by, at }: Stamp): Settings {
   }
 }
 
+/** Plantilla inicial (spec §8, texto del equipo SDS del 16-dic). */
 export const DEFAULT_TEMPLATE_BODY = [
-  'Hola {contacto}, le saluda {usuario} del equipo SDS.',
-  'Según el reporte del {fecha_reporte}, el FCP {fcp} tiene {total} pendientes:',
+  '¡Hola, prójimo! Le saluda {usuario}, asociado de apoyo de la zona {zona} 😊',
+  'Revisando los pendientes de cada FCP, notamos que a la fecha, la {fcp} tiene los siguientes:',
+  '',
   '{detalle}',
-  '¿Nos ayuda a ponerlos al día? ¡Gracias!'
+  '',
+  'Le pido su apoyo para avanzar con los pendientes y hacerme saber si necesita soporte en algún proceso, estoy para servirle 🙌'
 ].join('\n')
+
+/** Aviso por participante (FR-124, texto del equipo SDS del 16-dic). */
+export const PARTICIPANT_TEMPLATE_ID = 'participante'
+export const PARTICIPANT_TEMPLATE_BODY = [
+  '¡Hola, prójimo! Estamos revisando los atrasos de la FCP y notamos lo siguiente sobre el participante {participante}:',
+  '',
+  '{pendientes_participante}',
+  '',
+  '¿Podría comentarnos si el participante se encuentra asistiendo con regularidad al programa? En caso requiera usted de apoyo para regularizar algún pendiente, no dude en contactarme'
+].join('\n')
+
+const participantTemplate = (): Templates['templates'][number] => ({
+  id: PARTICIPANT_TEMPLATE_ID,
+  name: 'Aviso por participante',
+  body: PARTICIPANT_TEMPLATE_BODY,
+  isDefault: false,
+  kind: 'participant'
+})
+
+/** Plantillas iniciales anteriores: si el admin nunca las editó, se muestran ya con el texto nuevo. */
+const LEGACY_DEFAULT_BODIES = [
+  [
+    'Hola {contacto}, le saluda {usuario} del equipo SDS.',
+    'Según el reporte del {fecha_reporte}, el FCP {fcp} tiene {total} pendientes:',
+    '{detalle}',
+    '¿Nos ayuda a ponerlos al día? ¡Gracias!'
+  ].join('\n')
+]
+
+/**
+ * Al leer (el archivo no se reescribe: un archivo, un escritor; queda guardado cuando el admin guarde):
+ * - la plantilla inicial anterior que nadie editó pasa al texto vigente;
+ * - si falta la del aviso por participante (FR-124), se agrega la inicial.
+ */
+export function upgradeTemplates(templates: Templates): Templates {
+  const legacy = (body: string): boolean =>
+    LEGACY_DEFAULT_BODIES.includes(body.replace(/\r\n/g, '\n').trim())
+  const missingParticipant = !templates.templates.some((t) => t.kind === 'participant')
+  if (!missingParticipant && !templates.templates.some((t) => legacy(t.body))) return templates
+  const list = templates.templates.map((t) =>
+    legacy(t.body) ? { ...t, body: DEFAULT_TEMPLATE_BODY } : t
+  )
+  if (missingParticipant) {
+    const taken = new Set(list.map((t) => t.id))
+    const extra = participantTemplate()
+    list.push(taken.has(extra.id) ? { ...extra, id: `${extra.id}-${list.length}` } : extra)
+  }
+  return { ...templates, templates: list }
+}
 
 export function defaultTemplates({ by, at }: Stamp): Templates {
   return {
@@ -50,7 +102,8 @@ export function defaultTemplates({ by, at }: Stamp): Templates {
     updatedBy: by,
     updatedAt: at,
     templates: [
-      { id: 'default', name: 'Aviso por FCP', body: DEFAULT_TEMPLATE_BODY, isDefault: true }
+      { id: 'default', name: 'Aviso por FCP', body: DEFAULT_TEMPLATE_BODY, isDefault: true },
+      participantTemplate()
     ]
   }
 }

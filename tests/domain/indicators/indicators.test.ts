@@ -73,6 +73,15 @@ describe('no escriben', () => {
     expect(p.find((x) => x.participantId === 'PE0001002')?.extra).toBeUndefined()
   })
 
+  it('FR-124: de lo que está en zona solo quedan ID de carta, fechas y tipo de regalo', () => {
+    const allowed = new Set(['letterId', 'dueDate', 'lastReviewDate', 'giftType', 'giftSubType'])
+    const inZone = result.pendings.filter((x) => !x.outOfZone)
+    expect(inZone.length).toBeGreaterThan(0)
+    for (const x of inZone) {
+      for (const key of Object.keys(x.extra ?? {})) expect(allowed.has(key)).toBe(true)
+    }
+  })
+
   it('descarta la fila sin ID con su motivo y número de fila', () => {
     expect(result.skippedSample).toContainEqual({
       indicatorId: 'no_escriben',

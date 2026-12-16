@@ -302,6 +302,10 @@ La US7 (mapa y matriz) se retiró porque la app no es un BI.
   - *Nota:* probado en una base desechable con el Excel del 14-dic: 14.563 fuera de zona, 0 rechazadas; fecha mala, fecha futura, archivo inexistente y base apagada terminan sin cargar nada; repetir la fecha reemplaza el corte.
 - [x] T097 Versión 0.3.0: instalador `dist/Indicadores-Setup-0.3.0.exe`
 
+- [x] T098 Texto nuevo del aviso (spec §8, 16-dic): "¡Hola, prójimo!…" con `{usuario}`, `{zona}` y `{fcp}`; `{detalle}` con los nombres del aviso; la plantilla inicial anterior sin editar pasa sola al texto nuevo (`upgradeTemplates`, solo al leer) + pruebas — `defaults.ts`, `template.ts`, `indicator-ids.ts`, `TemplatesEditor`
+- [x] T099 Aviso por participante (FR-124): plantilla propia, líneas con el dato clave por indicador, registro como aviso por participante — `notice-compose.ts`, `defaults.ts`, `collect.ts`, `notices.ts`, `SendNoticeDialog`, `TemplatesEditor`
+  - *Nota (16-dic):* con el Excel real del 14-dic se armó el aviso de los 24.675 participantes: 0 con errores, todas las cartas con su ID completo, el más largo de 542 caracteres; 102 regalos no traen tipo en el Excel (la línea sale sin paréntesis). Verificado en la app: título "Aviso por <ID>", no cambia el "Último aviso" de la FCP, la advertencia al reabrir es por participante y en Avisos se lee "Aviso por el participante <ID>". Los reportes publicados antes de este cambio no traen el ID de las cartas por vencer (sale "Carta: vence el …" hasta el próximo reporte).
+
 **✅ Checkpoint 14:** en Mi perfil, elegir una zona y "Marcar las visibles"; correr el script con el Excel del día.
 
 ---
