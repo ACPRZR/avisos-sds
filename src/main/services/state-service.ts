@@ -11,6 +11,7 @@ import type { AppState, Identity, Settings, Snapshot, Templates, Users } from '@
 import { readAllEvents } from './event-log'
 import {
   findConflictCopies,
+  fsRetries,
   latestMtime,
   listReports,
   readJson,
@@ -31,8 +32,8 @@ export type StateServiceDeps = {
   identity: Identity
   appVersion: string
   getLocalDisplayName: () => string | null
-  /** Ajustes de esta PC que la interfaz necesita ("Reducir efectos"). */
-  getPrefs?: () => { reduceEffects: boolean }
+  /** Ajustes de esta PC que la interfaz necesita ("Reducir efectos", "Modo carpeta de red"). */
+  getPrefs?: () => AppState['prefs']
   onState: (state: AppState) => void
   /** Avisos técnicos sin datos personales: solo un código y números. */
   log?: (code: string, detail?: Record<string, number>) => void
@@ -48,6 +49,8 @@ export class StateService {
   private lastGood: Partial<LastGood> = {}
   private running: Promise<AppState> | null = null
   private again = false
+  /** Reintentos ya registrados (T053): en cada recarga se informa solo cuántos hubo desde la anterior. */
+  private retriesLogged = fsRetries.count
 
   constructor(private readonly deps: StateServiceDeps) {
     this.paths = spacePaths(deps.root)
@@ -107,19 +110,24 @@ export class StateService {
       () => ({ v: 1 as const, rev: 1, updatedBy: stamp.by, updatedAt: stamp.at, users: [] })
     )
 
-    const { reports, invalid } = await listReports(paths)
+    const { reports, invalid, misplaced } = await listReports(paths)
     if (invalid > 0) deps.log?.('reports_skipped', { count: invalid })
 
     const { events, skipped } = await readAllEvents(paths.events)
     if (skipped > 0) deps.log?.('event_lines_skipped', { count: skipped })
 
     const sorted = sortReports(reports)
-    const [conflicts, lastDataChangeAt, snapshot, previous] = await Promise.all([
+    const [copies, lastDataChangeAt, snapshot, previous] = await Promise.all([
       findConflictCopies(paths),
       latestMtime(paths),
       this.currentSnapshot(sorted[0]?.id),
       this.currentSnapshot(sorted[1]?.id)
     ])
+    const conflicts = [...copies, ...misplaced].sort()
+    if (fsRetries.count > this.retriesLogged) {
+      deps.log?.('fs_retries', { count: fsRetries.count - this.retriesLogged })
+      this.retriesLogged = fsRetries.count
+    }
 
     const state = buildState({
       identity: deps.identity,
@@ -137,7 +145,7 @@ export class StateService {
       now: new Date().toISOString(),
       previous: previous ? { reportId: previous.reportId, pendings: previous.pendings } : null,
       revs: { templates: templates.rev, users: users.rev },
-      prefs: deps.getPrefs?.() ?? { reduceEffects: false }
+      prefs: deps.getPrefs?.() ?? { reduceEffects: false, networkFolderMode: false }
     })
 
     const json = JSON.stringify(state)

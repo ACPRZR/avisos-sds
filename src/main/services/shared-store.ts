@@ -58,10 +58,53 @@ export function isTmp(name: string): boolean {
   return name.endsWith('.tmp')
 }
 
-function errorCode(e: unknown): string | undefined {
+export function errorCode(e: unknown): string | undefined {
   return typeof e === 'object' && e !== null && 'code' in e
     ? String((e as { code: unknown }).code)
     : undefined
+}
+
+/**
+ * Errores que suelen ser pasajeros en una carpeta sincronizada (T053): OneDrive bloquea el archivo
+ * mientras lo sube (`EBUSY`/`EPERM`), o el archivo está "solo en la nube" y se está descargando
+ * (Windows lo informa como `EIO`, `ETIMEDOUT` o un código desconocido).
+ * `ENOENT` no está: si el archivo no existe, reintentar no sirve.
+ */
+const TRANSIENT_CODES = new Set([
+  'EBUSY',
+  'EPERM',
+  'EACCES',
+  'EAGAIN',
+  'EIO',
+  'ETIMEDOUT',
+  'UNKNOWN'
+])
+
+export function isTransientFsError(e: unknown): boolean {
+  const code = errorCode(e)
+  return code !== undefined && TRANSIENT_CODES.has(code)
+}
+
+/** 3 intentos con espera creciente: el primero enseguida, luego a los 150 ms y a los 450 ms. */
+export const RETRY_DELAYS_MS: readonly number[] = [150, 450]
+
+/** Reintentos hechos desde que arrancó la app (solo un número, para los registros técnicos). */
+export const fsRetries = { count: 0 }
+
+/** Ejecuta `fn` y la repite si falla con un error pasajero. Cualquier otro error sale enseguida. */
+export async function withRetry<T>(
+  fn: () => Promise<T>,
+  delays: readonly number[] = RETRY_DELAYS_MS
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn()
+    } catch (e) {
+      if (attempt >= delays.length || !isTransientFsError(e)) throw e
+      fsRetries.count++
+      await new Promise((r) => setTimeout(r, delays[attempt]))
+    }
+  }
 }
 
 export async function pathExists(p: string): Promise<boolean> {
@@ -77,7 +120,7 @@ export async function pathExists(p: string): Promise<boolean> {
 export async function readJson<S extends z.ZodType>(file: string, schema: S): Promise<z.output<S>> {
   let text: string
   try {
-    text = await readFile(file, 'utf8')
+    text = await withRetry(() => readFile(file, 'utf8'))
   } catch (e) {
     if (errorCode(e) === 'ENOENT')
       throw new AppError('not_found', `No se encontró ${basename(file)}.`)
@@ -100,6 +143,7 @@ export async function readJson<S extends z.ZodType>(file: string, schema: S): Pr
 /**
  * Escritura atómica: `<archivo>.<azar>.tmp` en la misma carpeta y luego renombrar.
  * `compact` sin sangría, para archivos grandes como el snapshot.
+ * El renombrado se reintenta: si OneDrive está subiendo el archivo de destino, Windows lo bloquea un momento.
  */
 export async function writeJsonAtomic(
   file: string,
@@ -109,9 +153,9 @@ export async function writeJsonAtomic(
   await mkdir(dirname(file), { recursive: true })
   const tmp = `${file}.${Math.random().toString(36).slice(2, 8)}.tmp`
   const json = opts.compact ? JSON.stringify(data) : JSON.stringify(data, null, 2)
-  await writeFile(tmp, json + '\n', 'utf8')
+  await withRetry(() => writeFile(tmp, json + '\n', 'utf8'))
   try {
-    await rename(tmp, file)
+    await withRetry(() => rename(tmp, file))
   } catch (e) {
     await unlink(tmp).catch(() => undefined)
     throw e
@@ -120,7 +164,7 @@ export async function writeJsonAtomic(
 
 async function listDir(dir: string): Promise<{ name: string; isDir: boolean }[]> {
   try {
-    const entries = await readdir(dir, { withFileTypes: true })
+    const entries = await withRetry(() => readdir(dir, { withFileTypes: true }))
     return entries.map((e) => ({ name: e.name, isDir: e.isDirectory() }))
   } catch (e) {
     if (errorCode(e) === 'ENOENT') return []
@@ -128,21 +172,30 @@ async function listDir(dir: string): Promise<{ name: string; isDir: boolean }[]>
   }
 }
 
-/** Metadatos de todos los reportes. Un reporte sin `meta.json` válido (p. ej. a medio sincronizar) se salta. */
+/**
+ * Metadatos de todos los reportes. Un reporte sin `meta.json` válido (p. ej. a medio sincronizar) se salta.
+ * Una carpeta cuyo nombre no coincide con el `id` de su `meta.json` es una copia (p. ej. OneDrive la
+ * duplicó con el nombre de la PC): se salta para no contar el reporte dos veces y se devuelve en `misplaced`.
+ */
 export async function listReports(
   paths: SpacePaths
-): Promise<{ reports: ReportMeta[]; invalid: number }> {
+): Promise<{ reports: ReportMeta[]; invalid: number; misplaced: string[] }> {
   const reports: ReportMeta[] = []
+  const misplaced: string[] = []
   let invalid = 0
   for (const entry of await listDir(paths.reports)) {
     if (!entry.isDir) continue
+    let meta: ReportMeta
     try {
-      reports.push(await readJson(reportPaths(paths, entry.name).meta, ReportMetaSchema))
+      meta = await readJson(reportPaths(paths, entry.name).meta, ReportMetaSchema)
     } catch {
       invalid++
+      continue
     }
+    if (meta.id === entry.name) reports.push(meta)
+    else misplaced.push(`reports/${entry.name}/`)
   }
-  return { reports, invalid }
+  return { reports, invalid, misplaced }
 }
 
 /**

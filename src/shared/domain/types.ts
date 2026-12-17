@@ -91,7 +91,7 @@ export type AppState = {
   revs: { settings: number; templates: number; users: number }
   knownUsers: KnownUser[]
   /** Ajustes de esta PC que la interfaz necesita. */
-  prefs: { reduceEffects: boolean }
+  prefs: { reduceEffects: boolean; networkFolderMode: boolean }
   settings: Settings
   templates: Template[]
   users: UserEntry[]

@@ -141,6 +141,7 @@ describe('LocalSettingsSchema', () => {
       dataFolder: null,
       displayName: null,
       reduceEffects: false,
+      networkFolderMode: false,
       lastSeenReportId: null,
       windowBounds: null,
       database: null

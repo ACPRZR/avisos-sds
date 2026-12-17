@@ -62,8 +62,19 @@ export function TopBar(): React.JSX.Element | null {
         </span>
         <span className={styles.sync} title={sync.lastDataChangeAt ?? undefined}>
           Datos {timeAgo(sync.lastDataChangeAt, now)}
-          {sync.conflicts.length > 0 && ` · ${sync.conflicts.length} en conflicto`}
         </span>
+        {sync.conflicts.length > 0 && (
+          // Copias en conflicto de OneDrive (T051): lleva a Configuración → Diagnóstico, que explica qué hacer.
+          <button
+            type="button"
+            className={styles.conflicts}
+            onClick={() => navigate('/config', { state: { section: 'diagnostico' } })}
+          >
+            {sync.conflicts.length === 1
+              ? '1 copia en conflicto'
+              : `${sync.conflicts.length} copias en conflicto`}
+          </button>
+        )}
       </TitleStrip>
       <div className={styles.cluster}>
         <span

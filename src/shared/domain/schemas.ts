@@ -219,6 +219,8 @@ export const LocalSettingsSchema = z.object({
   dataFolder: z.string().nullable().default(null), // carpeta elegida (contiene Indicadores-datos/)
   displayName: z.string().nullable().default(null),
   reduceEffects: z.boolean().default(false),
+  /** "Modo carpeta de red" (T052): el vigilante sondea la carpeta en vez de esperar avisos del sistema. */
+  networkFolderMode: z.boolean().default(false),
   lastSeenReportId: z.string().nullable().default(null),
   windowBounds: z
     .object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() })

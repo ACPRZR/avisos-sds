@@ -115,13 +115,16 @@ describe('readAllEvents', () => {
     expect(skipped).toBe(1)
   })
 
-  it('ignora archivos que no son de eventos (.tmp, copias en conflicto)', async () => {
+  it('ignora .tmp y otros archivos, pero lee la copia en conflicto de OneDrive sin duplicar (T051)', async () => {
     const folder = join(dir, 'ana@pc-a')
     await mkdir(folder, { recursive: true })
-    const line = JSON.stringify(note(ana)) + '\n'
-    await writeFile(join(folder, '2026-12.jsonl.tmp'), line)
+    const kept = note(ana)
+    const line = JSON.stringify(kept) + '\n'
+    await writeFile(join(folder, '2026-12.jsonl.tmp'), JSON.stringify(note(ana)) + '\n')
+    await writeFile(join(folder, 'notas.txt'), JSON.stringify(note(ana)) + '\n')
+    await writeFile(join(folder, '2026-12.jsonl'), line)
     await writeFile(join(folder, '2026-12-PC-SDS-01.jsonl'), line)
-    expect((await readAllEvents(dir)).events).toHaveLength(0)
+    expect((await readAllEvents(dir)).events.map((e) => e.id)).toEqual([kept.id])
   })
 
   it('devuelve los eventos ordenados por fecha', async () => {

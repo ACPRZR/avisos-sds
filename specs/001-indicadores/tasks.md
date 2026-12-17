@@ -178,11 +178,16 @@
 
 ## Fase 6 — US6 Robustez con varios usuarios (P1)
 
-- [ ] T051 [US6] Detección de copias en conflicto → `sync.conflicts` + Configuración → Diagnóstico (lista y explicación) — `shared-store.ts`, `features/settings/`
-- [ ] T052 [US6] Ajuste local "Modo carpeta de red" (`usePolling`) — `watcher.ts`, `local-settings.ts`
-- [ ] T053 [US6] Reintentos de lectura ante `EBUSY`/`EPERM`/archivo solo en la nube (3 intentos con espera creciente) — `shared-store.ts`, `event-log.ts`
-- [ ] T054 [P] [US6] Prueba de estrés: 2 escritores × 500 eventos simultáneos → sin pérdidas ni duplicados — `tests/services/concurrency.test.ts`
+- [x] T051 [US6] Detección de copias en conflicto → `sync.conflicts` + Configuración → Diagnóstico (lista y explicación) — `shared-store.ts`, `features/settings/`
+  - *Nota:* textos de "qué es / qué hacer" en `shared/domain/conflicts.ts` (probado). La barra superior dice "N copias en conflicto" y abre el Diagnóstico. Las copias de eventos se leen sin duplicar (no se pierde nada) y una carpeta de reporte duplicada se salta (plan §4.2). Verificado con 2 instancias y copias simuladas (`qa.md`).
+- [x] T052 [US6] Ajuste local "Modo carpeta de red" (`usePolling`) — `watcher.ts`, `local-settings.ts`
+  - *Nota:* casilla en Configuración → Esta PC (`networkFolderMode`); al cambiarla, el vigilante se vuelve a crear sin reiniciar. Medido: el cambio de la otra instancia aparece en ~2 s.
+- [x] T053 [US6] Reintentos de lectura ante `EBUSY`/`EPERM`/archivo solo en la nube (3 intentos con espera creciente) — `shared-store.ts`, `event-log.ts`
+  - *Nota:* `withRetry` (0, 150 y 450 ms) en lecturas y también en escrituras (`appendFile` y el renombrado de la escritura atómica, que OneDrive puede bloquear mientras sube). El log guarda solo el número de reintentos (`fs_retries`).
+- [x] T054 [P] [US6] Prueba de estrés: 2 escritores × 500 eventos simultáneos → sin pérdidas ni duplicados — `tests/services/concurrency.test.ts`
+  - *Nota:* con otra "PC" leyendo mientras tanto: lo leído solo crece y nunca hay `id` repetidos.
 - [ ] T055 [US6] Lista de verificación manual con 2 PCs reales y OneDrive (avisos simultáneos, contacto editado en ambas, publicación de reporte, PC sin conexión que vuelve) — `specs/001-indicadores/qa.md`
+  - *Nota:* la lista está escrita en `qa.md` (7 pasos) y los escenarios pasaron con 2 instancias en la misma PC. **Falta hacerla en 2 PCs reales con OneDrive**; la hace una persona del equipo.
 
 **✅ Checkpoint 6:** completar `qa.md` en 2 PCs reales sin copias en conflicto.
 
@@ -219,7 +224,7 @@
 - [x] T065 [US8] Editor de plantillas con vista previa usando un FCP real y la lista de variables — `features/settings/templates`
 - [x] T066 [US8] Editor de usuarios: usuarios detectados en `events/`, promover o quitar admin (no se puede quitar el último admin) — `features/settings/users`
 - [x] T067 [US8] Zonas por indicador, pesos del puntaje de urgencia y días de advertencia; ajustes locales ("Reducir efectos", "Modo carpeta de red"); Mi perfil (nombre y Mi área); Acerca de (versión) — `features/settings/`
-  - *Nota:* "Reducir efectos" ya funciona (antes no estaba conectado). "Modo carpeta de red" queda para la Fase 6 (T052).
+  - *Nota:* "Reducir efectos" ya funciona (antes no estaba conectado). "Modo carpeta de red" llegó en la Fase 6 (T052).
 
 ---
 

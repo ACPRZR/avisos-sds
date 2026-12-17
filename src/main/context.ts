@@ -89,14 +89,32 @@ export class AppContext {
       identity,
       appVersion,
       getLocalDisplayName: () => this.local.current.displayName,
-      getPrefs: () => ({ reduceEffects: this.local.current.reduceEffects }),
+      getPrefs: () => ({
+        reduceEffects: this.local.current.reduceEffects,
+        networkFolderMode: this.local.current.networkFolderMode
+      }),
       onState: broadcast,
       log
     })
     await this.service.reload()
-    this.watcher = watchDataSpace(root, () => void this.reload(), {
+    this.startWatcher()
+  }
+
+  /** Vigila la carpeta; con "Modo carpeta de red" (T052) sondea en vez de esperar avisos del sistema. */
+  private startWatcher(): void {
+    if (!this.root) return
+    const { log } = this.deps
+    this.watcher = watchDataSpace(this.root, () => void this.reload(), {
+      usePolling: this.local.current.networkFolderMode,
       onError: () => log('watcher_error')
     })
+  }
+
+  /** Vuelve a crear el vigilante (al activar o desactivar "Modo carpeta de red"). */
+  async restartWatcher(): Promise<void> {
+    await this.watcher?.close()
+    this.watcher = null
+    this.startWatcher()
   }
 
   /** Recarga y devuelve el estado. Un error de lectura no tumba la app: se queda el último estado. */

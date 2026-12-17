@@ -14,19 +14,27 @@ import { spacePaths, writeJsonAtomic } from '../../src/main/services/shared-stor
 type Handler = (args: readonly unknown[]) => Promise<unknown>
 let dir: string
 let handlers: Map<string, Handler>
-let local: { reduceEffects: boolean }
+let local: { reduceEffects: boolean; networkFolderMode: boolean }
 const reload = vi.fn(async () => null)
+const restartWatcher = vi.fn(async () => undefined)
 
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'ind-config-'))
   handlers = new Map()
-  local = { reduceEffects: false }
+  local = { reduceEffects: false, networkFolderMode: false }
   reload.mockClear()
+  restartWatcher.mockClear()
   const ctx = {
     spaceRoot: dir,
     deps: { identity: { username: 'ana', machine: 'pc-a' } },
-    local: { update: async (p: { reduceEffects: boolean }) => Object.assign(local, p) },
-    reload
+    local: {
+      get current() {
+        return local
+      },
+      update: async (p: Partial<typeof local>) => Object.assign(local, p)
+    },
+    reload,
+    restartWatcher
   } as unknown as AppContext
   registerConfig(ctx, (channel, schema, fn) => {
     handlers.set(channel, (args) =>
@@ -114,5 +122,24 @@ describe('config.* (T064)', () => {
   it('setLocal guarda "Reducir efectos" de esta PC', async () => {
     await call(IPC.config.setLocal, { reduceEffects: true })
     expect(local.reduceEffects).toBe(true)
+    expect(restartWatcher).not.toHaveBeenCalled()
+  })
+
+  it('setLocal con "Modo carpeta de red" vuelve a crear el vigilante solo si cambia (T052)', async () => {
+    await call(IPC.config.setLocal, { networkFolderMode: true })
+    expect(local.networkFolderMode).toBe(true)
+    expect(restartWatcher).toHaveBeenCalledTimes(1)
+    await call(IPC.config.setLocal, { networkFolderMode: true })
+    expect(restartWatcher).toHaveBeenCalledTimes(1)
+    expect(reload).toHaveBeenCalledTimes(2)
+  })
+
+  it('setLocal rechaza un ajuste vacío o desconocido', async () => {
+    // El esquema rechaza al validar (de forma síncrona en este arnés): se envuelve en una promesa.
+    const attempt = (patch: object): Promise<unknown> =>
+      Promise.resolve().then(() => call(IPC.config.setLocal, patch))
+    await expect(attempt({})).rejects.toThrow()
+    await expect(attempt({ dataFolder: 'C:/otra' })).rejects.toThrow()
+    expect(reload).not.toHaveBeenCalled()
   })
 })

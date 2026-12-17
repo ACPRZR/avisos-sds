@@ -51,7 +51,7 @@ export type BuildStateInput = {
   previous?: { reportId: string; pendings: Pending[] } | null
   /** Versión de templates.json y users.json (la de settings viene en `settings.rev`). */
   revs?: { templates: number; users: number }
-  prefs?: { reduceEffects: boolean }
+  prefs?: Partial<AppState['prefs']>
 }
 
 /**
@@ -237,7 +237,10 @@ export function buildState(input: BuildStateInput): AppState {
       users: input.revs?.users ?? 1
     },
     knownUsers: knownUsers(input.events, users, nameOf),
-    prefs: input.prefs ?? { reduceEffects: false },
+    prefs: {
+      reduceEffects: input.prefs?.reduceEffects ?? false,
+      networkFolderMode: input.prefs?.networkFolderMode ?? false
+    },
     settings: input.settings,
     templates: input.templates,
     users

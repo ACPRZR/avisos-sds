@@ -89,6 +89,14 @@
   color: var(--text-2);
 }
 
+/* Título de una tarjeta (Diagnóstico). */
+.cardTitle {
+  margin: 0;
+  font-size: var(--fs-label);
+  font-weight: 400;
+  color: var(--text-2);
+}
+
 .input,
 .select,
 .textarea {

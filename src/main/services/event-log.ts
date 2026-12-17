@@ -5,6 +5,7 @@ import { monthOf } from '@shared/domain/ids'
 import { AppEventSchema } from '@shared/domain/schemas'
 import { compareEvents } from '@shared/domain/event-order'
 import type { AppEvent, Identity } from '@shared/domain/types'
+import { errorCode, isTmp, withRetry } from './shared-store'
 
 /**
  * Registro de eventos (T016, plan §4.2, §6.2).
@@ -12,22 +13,22 @@ import type { AppEvent, Identity } from '@shared/domain/types'
  */
 
 const EVENT_FILE_RE = /^\d{4}-\d{2}\.jsonl$/
+/**
+ * Copia en conflicto de un archivo de eventos (p. ej. `2026-12-PC-SDS-01.jsonl`, T051). También se lee:
+ * los eventos solo se agregan y tienen `id` único, así que juntar las dos copias no duplica nada y
+ * no se pierde ningún aviso. Configuración → Diagnóstico la sigue mostrando para que se borre.
+ */
+const EVENT_CONFLICT_RE = /^\d{4}-\d{2}.+\.jsonl$/
 
 export function writerFolderName(id: Identity): string {
   return `${id.username}@${id.machine}`
-}
-
-function errorCode(e: unknown): string | undefined {
-  return typeof e === 'object' && e !== null && 'code' in e
-    ? String((e as { code: unknown }).code)
-    : undefined
 }
 
 /** ¿El archivo termina en salto de línea? Si una escritura anterior quedó a medias, la siguiente empieza en línea nueva. */
 async function endsWithNewline(file: string): Promise<boolean> {
   let fh
   try {
-    fh = await open(file, 'r')
+    fh = await withRetry(() => open(file, 'r'))
   } catch (e) {
     if (errorCode(e) === 'ENOENT') return true
     throw e
@@ -52,7 +53,7 @@ export type ReadAllResult = { events: AppEvent[]; skipped: number }
 export async function readAllEvents(eventsDir: string): Promise<ReadAllResult> {
   let writers
   try {
-    writers = await readdir(eventsDir, { withFileTypes: true })
+    writers = await withRetry(() => readdir(eventsDir, { withFileTypes: true }))
   } catch (e) {
     if (errorCode(e) === 'ENOENT') return { events: [], skipped: 0 }
     throw e
@@ -64,11 +65,12 @@ export async function readAllEvents(eventsDir: string): Promise<ReadAllResult> {
 
   for (const w of writers) {
     if (!w.isDirectory()) continue
-    const files = (await readdir(join(eventsDir, w.name)))
-      .filter((f) => EVENT_FILE_RE.test(f))
+    const files = (await withRetry(() => readdir(join(eventsDir, w.name))))
+      .filter((f) => !isTmp(f) && (EVENT_FILE_RE.test(f) || EVENT_CONFLICT_RE.test(f)))
       .sort()
     for (const f of files) {
-      const text = await readFile(join(eventsDir, w.name, f), 'utf8')
+      // Si el archivo sigue bloqueado tras los reintentos, el error sube y la app se queda con el último estado bueno.
+      const text = await withRetry(() => readFile(join(eventsDir, w.name, f), 'utf8'))
       for (const raw of text.split('\n')) {
         const line = raw.trim()
         if (!line) continue
@@ -134,6 +136,8 @@ export class EventLog {
     await mkdir(this.folder, { recursive: true })
     const file = join(this.folder, `${monthOf(e.at)}.jsonl`)
     const prefix = (await endsWithNewline(file)) ? '' : '\n'
-    await appendFile(file, prefix + JSON.stringify(e) + '\n', 'utf8')
+    // Si OneDrive tiene el archivo bloqueado mientras lo sube, se reintenta (T053). Un `appendFile`
+    // que falla al abrir no escribió nada, así que reintentarlo no duplica la línea.
+    await withRetry(() => appendFile(file, prefix + JSON.stringify(e) + '\n', 'utf8'))
   }
 }

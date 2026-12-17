@@ -143,7 +143,8 @@ interface ReportSource {
 | Sin duplicados | Cada evento tiene un `id` (UUID); al reconstruir el estado se ignoran los `id` repetidos. |
 | Versionado | Cada registro lleva `v: 1`. `manifest.json` tiene `schemaVersion` y `minAppVersion`. |
 | Concurrencia en la configuración | `config/*.json` llevan `rev` y `updatedBy`. Al guardar, el main vuelve a leer: si el `rev` cambió, no sobrescribe y pide recargar. |
-| Copias en conflicto | Se detectan archivos con el nombre de la PC agregado por OneDrive (p. ej. `settings-PC-SDS-01.json`) y se listan en Configuración → Diagnóstico. |
+| Copias en conflicto | Se detectan archivos con el nombre de la PC agregado por OneDrive (p. ej. `settings-PC-SDS-01.json`) y se listan en Configuración → Diagnóstico, con qué es cada una y qué hacer (la barra superior lleva ahí). La app sigue usando el original. Excepción: la copia de un archivo de eventos (`AAAA-MM-<PC>.jsonl`) **también se lee**, porque los eventos solo se agregan y tienen `id` único: así no se pierde ningún aviso. Una carpeta de reporte duplicada (su nombre no coincide con el `id` de su `meta.json`) se salta para no contar el reporte dos veces. |
+| Reintentos | Lecturas y escrituras se reintentan si fallan con un error pasajero (`EBUSY`, `EPERM`, `EACCES`, `EAGAIN`, `EIO`, `ETIMEDOUT` o desconocido: OneDrive tiene el archivo bloqueado o lo está bajando de la nube): 3 intentos, a los 0, 150 y 450 ms. Si sigue fallando, la recarga se cancela y la app se queda con el último estado bueno. El registro técnico guarda solo cuántos reintentos hubo. |
 
 **Por qué no SQLite en la carpeta compartida.** SQLite depende de bloqueos de archivo que no funcionan de forma confiable en carpetas sincronizadas o de red: OneDrive puede subir la base a mitad de una escritura y generar copias en conflicto o archivos dañados. Con muchos archivos pequeños y un solo escritor por archivo, la sincronización nunca tiene que "mezclar" cambios. *Alternativas descartadas:* SQLite compartido (dañado o en conflicto), un único `data.json` compartido (sobrescrituras), un servidor (descartado en la spec).
 
@@ -152,11 +153,11 @@ interface ReportSource {
 - Además se hace una revisión completa cada 60 s, porque OneDrive no siempre dispara eventos.
 - Los cambios se agrupan (espera de 1 s) antes de reconstruir el estado.
 - La barra superior muestra "Datos actualizados hace X min", usando la fecha de modificación más reciente.
-- Ajuste local "Modo carpeta de red": usa sondeo (`usePolling`) para carpetas SMB.
+- Ajuste local "Modo carpeta de red" (Configuración → Esta PC): usa sondeo (`usePolling`, cada 2 s) para carpetas SMB o cuando Windows no avisa los cambios. Al cambiarlo, el vigilante se vuelve a crear sin reiniciar la app.
 
 ### 4.4 Datos locales de cada PC
 `app.getPath('userData')/local-settings.json` (no se comparte):
-`{ dataFolder, displayName, reduceEffects, lastSeenReportId, windowBounds, database }` — `database` = `{ host, port, database, user } | null` (sin contraseña; solo en la PC del admin, US11).
+`{ dataFolder, displayName, reduceEffects, networkFolderMode, lastSeenReportId, windowBounds, database }` — `networkFolderMode` = "Modo carpeta de red" (§4.3); `database` = `{ host, port, database, user } | null` (sin contraseña; solo en la PC del admin, US11).
 
 ---
 

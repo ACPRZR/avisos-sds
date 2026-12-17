@@ -1,15 +1,19 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import {
+  RETRY_DELAYS_MS,
   findConflictCopies,
+  fsRetries,
+  isTransientFsError,
   latestMtime,
   listReports,
   readJson,
   reportPaths,
   spacePaths,
+  withRetry,
   writeJsonAtomic
 } from '../../src/main/services/shared-store'
 
@@ -104,8 +108,83 @@ describe('listReports', () => {
   it('sin carpeta reports devuelve vacío', async () => {
     expect(await listReports(spacePaths(join(dir, 'no-existe')))).toEqual({
       reports: [],
-      invalid: 0
+      invalid: 0,
+      misplaced: []
     })
+  })
+
+  it('una carpeta de reporte duplicada por OneDrive no cuenta dos veces y se informa (T051)', async () => {
+    const paths = spacePaths(dir)
+    const id = '2026-12-11T15-30-00Z_bbbbbb'
+    const meta = {
+      v: 1,
+      id,
+      loadedAt: '2026-12-11T15:30:00.000Z',
+      loadedBy: 'ana',
+      sourceFileName: 'Reporte.xlsx',
+      countsByIndicator: { no_escriben: 3 },
+      fcpCount: 2,
+      skippedRows: 0
+    }
+    await writeJsonAtomic(reportPaths(paths, id).meta, meta)
+    await writeJsonAtomic(reportPaths(paths, `${id}-PC-SDS-01`).meta, meta)
+    const { reports, misplaced } = await listReports(paths)
+    expect(reports.map((r) => r.id)).toEqual([id])
+    expect(misplaced).toEqual([`reports/${id}-PC-SDS-01/`])
+  })
+})
+
+describe('withRetry (T053: archivo bloqueado o solo en la nube)', () => {
+  const fsError = (code: string): Error => Object.assign(new Error(code), { code })
+
+  it('reintenta un error pasajero y devuelve el resultado', async () => {
+    const fn = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(fsError('EBUSY'))
+      .mockRejectedValueOnce(fsError('EPERM'))
+      .mockResolvedValue('ok')
+    const before = fsRetries.count
+    await expect(withRetry(fn, [1, 1])).resolves.toBe('ok')
+    expect(fn).toHaveBeenCalledTimes(3)
+    expect(fsRetries.count - before).toBe(2)
+  })
+
+  it('espera cada vez más: 150 ms y luego 450 ms (3 intentos en total)', async () => {
+    vi.useFakeTimers()
+    try {
+      const fn = vi.fn<() => Promise<string>>().mockRejectedValue(fsError('EBUSY'))
+      const done = withRetry(fn).catch((e: unknown) => e)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(fn).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(149)
+      expect(fn).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(fn).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(449)
+      expect(fn).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(fn).toHaveBeenCalledTimes(3)
+      expect(await done).toMatchObject({ code: 'EBUSY' })
+      expect(RETRY_DELAYS_MS).toEqual([150, 450])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('no reintenta lo que no es pasajero (archivo inexistente, error de formato)', async () => {
+    const missing = vi.fn<() => Promise<string>>().mockRejectedValue(fsError('ENOENT'))
+    await expect(withRetry(missing, [1, 1])).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(missing).toHaveBeenCalledTimes(1)
+    const broken = vi.fn<() => Promise<string>>().mockRejectedValue(new SyntaxError('JSON'))
+    await expect(withRetry(broken, [1, 1])).rejects.toThrow(SyntaxError)
+    expect(broken).toHaveBeenCalledTimes(1)
+  })
+
+  it('reconoce los errores pasajeros de Windows y OneDrive', () => {
+    for (const code of ['EBUSY', 'EPERM', 'EACCES', 'EAGAIN', 'EIO', 'ETIMEDOUT', 'UNKNOWN'])
+      expect(isTransientFsError(fsError(code))).toBe(true)
+    expect(isTransientFsError(fsError('ENOENT'))).toBe(false)
+    expect(isTransientFsError(new Error('sin código'))).toBe(false)
   })
 })
 

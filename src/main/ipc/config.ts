@@ -115,9 +115,21 @@ export function registerConfig(ctx: AppContext, register: Register): void {
 
   register(
     IPC.config.setLocal,
-    z.tuple([z.object({ reduceEffects: z.boolean() })]),
+    z.tuple([
+      z
+        .object({
+          reduceEffects: z.boolean().optional(),
+          networkFolderMode: z.boolean().optional()
+        })
+        .strict()
+        .refine((p) => Object.keys(p).length > 0, 'No hay ningún ajuste para guardar.')
+    ]),
     async ([patch]) => {
+      const before = ctx.local.current.networkFolderMode
       await ctx.local.update(patch)
+      // "Modo carpeta de red" (T052) cambia cómo se vigila la carpeta: el vigilante se vuelve a crear.
+      if (patch.networkFolderMode !== undefined && patch.networkFolderMode !== before)
+        await ctx.restartWatcher()
       await ctx.reload()
     }
   )

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Indicadores — guía de instalación</title>
+<!-- Fuente de "Indicadores - guia de instalacion.pdf". Para regenerarlo:
+     msedge --headless --no-pdf-header-footer --print-to-pdf="docs\Indicadores - guia de instalacion.pdf" docs\guia-instalacion.html -->
+<style>
+  @page { size: A4; margin: 11mm 14mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 9.6pt/1.36 "Segoe UI", system-ui, sans-serif; color: #1c2030; }
+  header { border-bottom: 2px solid #1c2030; padding-bottom: 7px; margin-bottom: 9px; }
+  h1 { font-size: 20pt; margin: 0; letter-spacing: 0.01em; }
+  .lead { margin: 3px 0 0; color: #4a5068; }
+  h2 { font-size: 11.5pt; margin: 10px 0 4px; display: flex; align-items: center; gap: 8px; }
+  .n { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 50%;
+       background: #d93036; color: #fff; font-size: 9.5pt; flex: none; }
+  ol, ul { margin: 0; padding-left: 20px; }
+  li { margin: 1px 0; }
+  b { color: #11131c; }
+  .path { font-family: Consolas, monospace; font-size: 9.2pt; background: #f1f2f6; padding: 0 4px; border-radius: 3px; }
+  .box { border: 1px solid #d5d8e2; border-radius: 8px; padding: 7px 11px; margin-top: 7px; }
+  .need { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .need .box { margin: 0; }
+  .ok { color: #1d7f43; font-weight: 600; }
+  .no { color: #4a5068; font-weight: 600; }
+  .key { border-color: #d93036; background: #fff3f3; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 9.6pt; }
+  td { border-top: 1px solid #e1e3ea; padding: 3px 6px; vertical-align: top; }
+  td:first-child { width: 42%; font-weight: 600; }
+  .admin { margin-top: 10px; background: #f4f5f9; border-radius: 8px; padding: 7px 12px; font-size: 9.4pt; }
+  .admin h2 { margin-top: 0; }
+  footer { margin-top: 9px; color: #6a7088; font-size: 8.6pt; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Indicadores — cómo instalarla</h1>
+  <p class="lead">Guía para el equipo SDS. Toma unos 10 minutos y no necesitas permisos de administrador.</p>
+</header>
+
+<div class="need">
+  <div class="box">
+    <span class="ok">Necesitas</span>
+    <ul>
+      <li>Acceso a la carpeta compartida <b>datos SDS app</b> (te la comparte el admin por OneDrive).</li>
+      <li><b>WhatsApp Desktop</b> o <b>WhatsApp Web</b> con el celular desde el que envías los avisos.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <span class="no">No necesitas</span>
+    <ul>
+      <li>Instalar nada más: el instalador ya trae todo lo que la app usa.</li>
+      <li>Base de datos ni el Excel del reporte: eso lo maneja el admin.</li>
+    </ul>
+  </div>
+</div>
+
+<h2><span class="n">1</span> Trae la carpeta del equipo a tu PC</h2>
+<ol>
+  <li>Abre el enlace que te compartió el admin (o OneDrive en el navegador → <b>Compartido</b>) y elige <b>Agregar acceso directo a Mis archivos</b>.</li>
+  <li>En el Explorador de archivos, dentro de tu OneDrive, haz clic derecho en <b>datos SDS app</b> → OneDrive → <b>Mantener siempre en este dispositivo</b>.</li>
+  <li>Espera a que el ícono muestre un <b>círculo verde con un check</b>.</li>
+</ol>
+
+<h2><span class="n">2</span> Instala la app</h2>
+<ol>
+  <li>Entra a <span class="path">datos SDS app\Indicadores-datos\instalador</span>.</li>
+  <li>Haz doble clic en <span class="path">Indicadores-Setup-0.4.0.exe</span> (o la versión más nueva que haya).</li>
+  <li>Si Windows muestra <b>"Windows protegió su PC"</b>: clic en <b>Más información</b> → <b>Ejecutar de todas formas</b>.
+      Sale porque el instalador todavía no tiene firma digital.</li>
+  <li>Se instala en segundos y deja el ícono <b>Indicadores</b> en tu escritorio.</li>
+</ol>
+
+<h2><span class="n">3</span> Primer inicio</h2>
+<ol>
+  <li>En <b>Carpeta del equipo</b>, clic en <b>Elegir carpeta</b> y selecciona <b>datos SDS app</b>.</li>
+  <li>Revisa el mensaje: debe decir <b>"Ya hay un espacio de datos aquí: te unirás al equipo."</b></li>
+  <li>Escribe tu nombre → <b>Unirme</b>. Luego elige <b>Mi área</b> (tus FCP) y listo.</li>
+</ol>
+<div class="box key">
+  <b>Importante:</b> si en vez de eso dice <b>"se creará un espacio nuevo"</b> y el botón es <b>Crear espacio</b>,
+  elegiste otra carpeta. No continúes: vuelve atrás y elige <b>datos SDS app</b>.
+</div>
+
+<h2><span class="n">4</span> Cuando haya una versión nueva</h2>
+<p style="margin:0">El admin deja el instalador nuevo en la misma carpeta <span class="path">instalador</span>.
+Ejecútalo encima del anterior: <b>no hace falta desinstalar</b> y no pierdes nada, porque los datos viven en la carpeta compartida.</p>
+
+<h2><span class="n">?</span> Si algo no anda</h2>
+<table>
+  <tr><td>No aparece "Ejecutar de todas formas"</td><td>Tu PC lo bloquea por política de la empresa: avisa al admin.</td></tr>
+  <tr><td>Dice "se creará un espacio nuevo"</td><td>Carpeta equivocada: vuelve y elige <b>datos SDS app</b>.</td></tr>
+  <tr><td>La app no muestra el reporte</td><td>Revisa el círculo verde de OneDrive y tu conexión a internet.</td></tr>
+  <tr><td>"Modo solo lectura"</td><td>Versión antigua: instala la más nueva de <span class="path">instalador</span>.</td></tr>
+  <tr><td>WhatsApp no se abre</td><td>Ábrelo y vuelve a intentar: el aviso ya quedó registrado.</td></tr>
+  <tr><td>Arriba dice "copias en conflicto"</td><td>Haz clic en ese texto: abre <b>Configuración → Diagnóstico</b> y dice qué hacer.</td></tr>
+  <tr><td>Los cambios de los demás tardan en aparecer</td><td>Configuración → Esta PC → activa <b>Modo carpeta de red</b>.</td></tr>
+</table>
+
+<div class="admin">
+  <h2><span class="n">A</span> Solo para el admin (una vez por persona)</h2>
+  <ul>
+    <li>Comparte <b>datos SDS app</b> en OneDrive con la persona, con permiso para <b>editar</b>: la app guarda ahí sus avisos y contactos.</li>
+    <li>Copia el instalador más reciente a <span class="path">Indicadores-datos\instalador</span>.</li>
+    <li>Quien se une entra como <b>gestor</b>. Para hacer admin a alguien: Configuración → Usuarios.</li>
+  </ul>
+</div>
+
+<footer>Para el uso diario (pila, Foco, avisos, búsqueda con Ctrl+K) revisa la guía de uso del equipo.</footer>
+</body>
+</html>

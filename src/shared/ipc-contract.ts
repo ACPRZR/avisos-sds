@@ -223,8 +223,8 @@ export interface Api {
     saveSettings(settings: SettingsInput, expectedRev: number): Promise<void>
     saveTemplates(templates: Template[], expectedRev: number): Promise<void>
     saveUsers(users: UserEntry[], expectedRev: number): Promise<void>
-    /** Ajuste de esta PC (cualquier rol). */
-    setLocal(patch: { reduceEffects: boolean }): Promise<void>
+    /** Ajustes de esta PC (cualquier rol): "Reducir efectos" y "Modo carpeta de red" (T052). */
+    setLocal(patch: { reduceEffects?: boolean; networkFolderMode?: boolean }): Promise<void>
   }
   /** Exportar a Excel (US9). Devuelve el nombre del archivo guardado, o null si se canceló. */
   exports: {

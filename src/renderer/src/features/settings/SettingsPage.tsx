@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { describeConflicts } from '@shared/domain/conflicts'
 import type { Area } from '@shared/domain/types'
 import { PillButton } from '@renderer/components/PillButton'
 import { api, errorMessage } from '@renderer/lib/api'
-import { formatNumber, shortDay } from '@renderer/lib/format'
+import { formatDateTime, formatNumber, shortDay } from '@renderer/lib/format'
 import { useAppStore } from '@renderer/store/app-store'
 import { useViewStore, type UrgencyScale } from '@renderer/store/view-store'
 import { toast } from '@renderer/store/toast-store'
@@ -13,15 +15,24 @@ import { UsersEditor } from './UsersEditor'
 import styles from './Settings.module.css'
 
 /**
- * Configuración (US8, Fase 9). Para todos: Mi perfil, Esta PC y Acerca de.
+ * Configuración (US8, Fase 9). Para todos: Mi perfil, Esta PC, Diagnóstico (T051) y Acerca de.
  * Para admin: Plantillas, Usuarios y Reglas (se guardan con control de versión, T064).
+ * Se puede abrir en una sección: `navigate('/config', { state: { section: 'diagnostico' } })`.
  */
 
-type Section = 'perfil' | 'pc' | 'plantillas' | 'usuarios' | 'reglas' | 'acerca'
+type Section = 'perfil' | 'pc' | 'plantillas' | 'usuarios' | 'reglas' | 'diagnostico' | 'acerca'
 
 export function SettingsPage(): React.JSX.Element | null {
   const state = useAppStore((s) => s.state)
-  const [section, setSection] = useState<Section>('perfil')
+  const location = useLocation()
+  const requested = (location.state as { section?: Section } | null)?.section
+  // La sección elegida a mano vale para esta navegación; una navegación nueva con `section` la reemplaza.
+  const [chosen, setChosen] = useState<{ key: string; section: Section } | null>(null)
+  const section: Section =
+    chosen && chosen.key === location.key
+      ? chosen.section
+      : (requested ?? chosen?.section ?? 'perfil')
+  const setSection = (s: Section): void => setChosen({ key: location.key, section: s })
   if (!state) return null
   const admin = state.me.role === 'admin'
   const sections: { id: Section; label: string; adminOnly?: boolean }[] = [
@@ -30,6 +41,7 @@ export function SettingsPage(): React.JSX.Element | null {
     { id: 'plantillas', label: 'Plantillas', adminOnly: true },
     { id: 'usuarios', label: 'Usuarios', adminOnly: true },
     { id: 'reglas', label: 'Reglas', adminOnly: true },
+    { id: 'diagnostico', label: 'Diagnóstico' },
     { id: 'acerca', label: 'Acerca de' }
   ]
   const visible = sections.filter((s) => admin || !s.adminOnly)
@@ -58,6 +70,7 @@ export function SettingsPage(): React.JSX.Element | null {
         {active === 'plantillas' && <TemplatesEditor />}
         {active === 'usuarios' && <UsersEditor />}
         {active === 'reglas' && <RulesEditor />}
+        {active === 'diagnostico' && <DiagnosticsSection />}
         {active === 'acerca' && <AboutSection />}
       </main>
     </div>
@@ -135,9 +148,14 @@ function ProfileSection(): React.JSX.Element | null {
 /** Esta PC: ajustes locales (no se comparten). */
 function LocalSection(): React.JSX.Element | null {
   const reduce = useAppStore((s) => s.state?.prefs.reduceEffects ?? false)
+  const network = useAppStore((s) => s.state?.prefs.networkFolderMode ?? false)
   const scale = useViewStore((s) => s.urgencyScale)
   const setScale = useViewStore((s) => s.setUrgencyScale)
   const [error, setError] = useState<string | null>(null)
+  const setLocal = (patch: { reduceEffects?: boolean; networkFolderMode?: boolean }): void => {
+    setError(null)
+    api.config.setLocal(patch).catch((err: unknown) => setError(errorMessage(err)))
+  }
   const scales: { value: UrgencyScale; label: string; hint: string }[] = [
     {
       value: 'heat',
@@ -170,17 +188,21 @@ function LocalSection(): React.JSX.Element | null {
         <input
           type="checkbox"
           checked={reduce}
-          onChange={(e) => {
-            setError(null)
-            api.config
-              .setLocal({ reduceEffects: e.target.checked })
-              .catch((err: unknown) => setError(errorMessage(err)))
-          }}
+          onChange={(e) => setLocal({ reduceEffects: e.target.checked })}
         />
         Reducir efectos visuales (menos animación y sin desenfoque; útil en PCs lentas)
       </label>
+      <label className={styles.check}>
+        <input
+          type="checkbox"
+          checked={network}
+          onChange={(e) => setLocal({ networkFolderMode: e.target.checked })}
+        />
+        Modo carpeta de red
+      </label>
       <p className={styles.hint}>
-        El modo para carpetas de red llega con la Fase 6 (varios usuarios a la vez).
+        Revisa la carpeta cada 2 segundos en vez de esperar el aviso de Windows. Actívalo si los
+        cambios de los demás tardan en aparecer, por ejemplo en una carpeta compartida de la red.
       </p>
       {error && (
         <p className={styles.error} role="alert">
@@ -188,6 +210,75 @@ function LocalSection(): React.JSX.Element | null {
         </p>
       )}
     </div>
+  )
+}
+
+/**
+ * Diagnóstico (T051, FR-063): copias en conflicto de OneDrive con qué son y qué hacer, y el estado de la
+ * sincronización. Para todos: cualquiera puede ver que algo anda raro y avisarle a un admin.
+ */
+function DiagnosticsSection(): React.JSX.Element | null {
+  const state = useAppStore((s) => s.state)
+  if (!state) return null
+  const { sync, prefs } = state
+  const copies = describeConflicts(sync.conflicts)
+  return (
+    <>
+      <div className={styles.card}>
+        <h3 className={styles.cardTitle}>Copias en conflicto</h3>
+        {copies.length === 0 ? (
+          <p className={styles.hint}>No hay copias en conflicto. Todo en orden.</p>
+        ) : (
+          <>
+            <p className={styles.hint}>
+              OneDrive hace una copia con el nombre de la PC cuando dos versiones de un archivo
+              chocan. La app sigue usando el original, así que nada se rompe, pero conviene revisar
+              cada copia. Las rutas son dentro de la carpeta{' '}
+              <span className={styles.mono}>Indicadores-datos</span>.
+            </p>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Archivo</th>
+                  <th>Qué es</th>
+                  <th>Qué hacer</th>
+                </tr>
+              </thead>
+              <tbody>
+                {copies.map((c) => (
+                  <tr key={c.path}>
+                    <td className={styles.mono}>{c.path}</td>
+                    <td>{c.what}</td>
+                    <td>{c.action}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </div>
+      <div className={styles.card}>
+        <h3 className={styles.cardTitle}>Sincronización</h3>
+        <dl className={styles.dl}>
+          <dt>Últimos datos recibidos</dt>
+          <dd>{sync.lastDataChangeAt ? formatDateTime(sync.lastDataChangeAt) : '—'}</dd>
+          <dt>Cómo se vigila la carpeta</dt>
+          <dd>
+            {prefs.networkFolderMode
+              ? 'Revisión cada 2 s (modo carpeta de red)'
+              : 'Aviso de Windows + revisión cada 60 s'}
+          </dd>
+          <dt>Líneas dañadas que se saltaron</dt>
+          <dd>{formatNumber(sync.skippedLines)}</dd>
+          <dt>Solo lectura</dt>
+          <dd>{sync.readOnly ? `Sí: actualiza a la versión ${sync.minAppVersion}` : 'No'}</dd>
+        </dl>
+        <p className={styles.hint}>
+          Una línea dañada suele ser un registro a medio sincronizar: se salta y se lee el resto. Si
+          el número no baja después de unos minutos, avísale a un admin.
+        </p>
+      </div>
+    </>
   )
 }
 
